@@ -12,6 +12,8 @@ export interface DeployOptions {
   attachments: AttachmentsOption;
   fileMaxMb: number | null;
   accountFilesMb: number | null;
+  githubAppClientId: string | null;
+  githubAppSlug: string | null;
 }
 
 export type AttachmentsOption = (typeof ATTACHMENTS_OPTIONS)[number];
@@ -36,6 +38,8 @@ export const DEFAULT_DEPLOY_OPTIONS: Readonly<DeployOptions> = Object.freeze({
   attachments: "off",
   fileMaxMb: null,
   accountFilesMb: null,
+  githubAppClientId: null,
+  githubAppSlug: null,
 });
 
 function megabytes(flag: string, value: string): number | null {
@@ -56,6 +60,8 @@ const HOSTNAME = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TURNSTILE_SITE_KEY = /^[0-9a-zA-Z_-]{10,64}$/;
 const WORKER_NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+export const GITHUB_CLIENT_ID = /^[A-Za-z0-9.]{1,64}$/;
+export const GITHUB_APP_SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/;
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -178,6 +184,9 @@ export function requiredSecrets(options: DeployOptions): string[] {
   if (options.turnstileSiteKey) {
     secrets.push("TURNSTILE_SECRET");
   }
+  if (options.githubAppClientId && options.githubAppSlug) {
+    secrets.push("GITHUB_APP_CLIENT_SECRET");
+  }
   return secrets;
 }
 
@@ -262,6 +271,17 @@ export function renderConfig(
     if (options.accountFilesMb) {
       vars.ACCOUNT_FILES_BYTES = String(options.accountFilesMb * 1024 * 1024);
     }
+  }
+
+  if (options.githubAppClientId && options.githubAppSlug) {
+    if (!GITHUB_CLIENT_ID.test(options.githubAppClientId)) {
+      throw new Error(`Not a GitHub App client ID: ${options.githubAppClientId}`);
+    }
+    if (!GITHUB_APP_SLUG.test(options.githubAppSlug)) {
+      throw new Error(`Not a GitHub App slug: ${options.githubAppSlug}`);
+    }
+    vars.GITHUB_APP_CLIENT_ID = options.githubAppClientId;
+    vars.GITHUB_APP_SLUG = options.githubAppSlug;
   }
 
   config.secrets = { required: requiredSecrets(options) };

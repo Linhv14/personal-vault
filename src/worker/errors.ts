@@ -79,6 +79,9 @@ export type ApiErrorCode =
   | "orgs.vault_full"
   | "ci.unauthorized"
   | "ci.forbidden"
+  | "github.not_configured"
+  | "github.invalid_request"
+  | "github.invalid_state"
   | "items.invalid_id"
   | "items.invalid_payload"
   | "items.forbidden"
@@ -189,6 +192,9 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   "orgs.link_limit": "This project has reached its repository limit",
   "ci.unauthorized": "A valid GitHub Actions OIDC token is required",
   "ci.forbidden": "This repository, branch or environment is not linked to these secrets",
+  "github.not_configured": "This server has no GitHub App set up",
+  "github.invalid_request": "Invalid GitHub connection request",
+  "github.invalid_state": "The GitHub connection expired or was not started here; start again",
   "orgs.rekey_required": "Someone left this team; create a new team key before changing secrets",
   "items.invalid_id": "Item id must be a UUID",
   "items.invalid_payload": "Invalid ciphertext or nonce",

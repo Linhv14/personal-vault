@@ -115,6 +115,27 @@ duplicate.
 **Last write wins, on the server clock.** Two devices editing the same item in
 the same second is not worth more machinery for a personal vault.
 
+## Linking a repository with the GitHub App
+
+**The browser writes `SEVENKEY_KEY`; the server never sees it.** The console
+creates the link exactly as the manual form does (the repository key is made
+and wrapped in the page), then seals the key with libsodium's sealed box to the
+repository's or environment's Actions public key and writes it, and
+`SEVENKEY_LINK`, straight to `api.github.com`. Only the wrapped environment key
+reaches 7key, as before.
+
+**The GitHub token is handed over, not kept.** The App only has user-to-server
+tokens and no webhook. `/api/github/connect` signs a 10-minute `state` that
+names the return address and a P-256 key the page made for this attempt; the
+callback exchanges the code, wraps the token to that key and puts the result in
+the redirect fragment. Nothing is stored, so there is no table to leak or clean
+up, and a URL that ends up in history, logs or another window is useless
+without the key that only the page held. A one-time code redeemed by the page
+would have meant storing the token, however briefly. The page keeps the token
+in memory until it is closed. `tweetnacl` and `blakejs` do the sealed box
+because Web Crypto has no XSalsa20-Poly1305; `libsodium-wrappers` would need
+WebAssembly in the extension's CSP.
+
 ## Extension
 
 **Preact + Signals for extension pages.** The popup and standalone pages need

@@ -578,6 +578,21 @@ export const vi: Catalogue = {
   "ci.unlink_text":
     "{repository} sẽ không đọc được môi trường này nữa, ngay lập tức. Khoá của repo cũng mất tác dụng.",
   "ci.unlinked": "Đã huỷ liên kết",
+  "ci.link_manually": "Liên kết thủ công",
+  "ci.github_connect": "Kết nối GitHub",
+  "ci.github_title": "Liên kết repo GitHub",
+  "ci.github_link": "Liên kết và ghi lên GitHub",
+  "ci.github_loading": "Đang tải danh sách repo…",
+  "ci.github_none": "GitHub App của 7key chưa truy cập được repo nào của bạn.",
+  "ci.github_install": "Chọn repo trên GitHub",
+  "ci.github_branch_hint": "SEVENKEY_KEY được ghi vào Actions secrets của repo.",
+  "ci.github_environment_hint": "SEVENKEY_KEY được ghi vào secrets của GitHub environment này.",
+  "ci.github_written_repository":
+    "Đã ghi SEVENKEY_KEY (secret) và SEVENKEY_LINK (variable) vào {repository}. 7key không giữ bản sao nào của khoá.",
+  "ci.github_written_environment":
+    "Đã ghi SEVENKEY_KEY (secret) và SEVENKEY_LINK (variable) vào environment {environment}. 7key không giữ bản sao nào của khoá.",
+  "ci.github_write_failed":
+    "Liên kết đã tạo, nhưng ghi lên GitHub thất bại: {reason} Hãy tự thêm SEVENKEY_KEY vào repo; khoá chỉ hiện một lần này.",
   "orgs.audit_ci_read": "đã đọc secret của",
   "orgs.audit_link_created": "đã liên kết repo với",
   "orgs.audit_link_deleted": "đã huỷ liên kết repo với",
@@ -593,6 +608,16 @@ export const vi: Catalogue = {
     "Kho của nhóm đã đầy ({megabytes} MB). Xoá bớt mục hoặc ghi chú lớn rồi thử lại.",
   "error.ci.unauthorized": "Cần OIDC token hợp lệ từ GitHub Actions.",
   "error.ci.forbidden": "Repo hoặc nhánh này chưa được liên kết.",
+  "error.github.not_configured": "Máy chủ này chưa cài GitHub App.",
+  "error.github.invalid_request": "Yêu cầu kết nối GitHub không hợp lệ.",
+  "error.github.invalid_state":
+    "Phiên kết nối GitHub đã hết hạn hoặc không bắt đầu từ đây. Hãy thử lại.",
+  "error.github.denied": "GitHub chưa được cấp quyền.",
+  "error.github.failed": "GitHub không xác nhận kết nối. Hãy thử lại.",
+  "error.github.expired": "Kết nối GitHub đã hết hạn. Hãy kết nối lại.",
+  "error.github.forbidden":
+    "GitHub App của 7key không được làm việc này trong repo đó. Kiểm tra các repo mà app được truy cập.",
+  "error.github.request_failed": "GitHub trả về lỗi ({status}).",
   "error.orgs.not_found": "Không tìm thấy, hoặc bạn không phải thành viên.",
   "error.orgs.forbidden": "Vai trò hiện tại không cho phép thao tác này.",
   "error.orgs.invalid_name": "Tên dài từ 1 đến 80 ký tự.",

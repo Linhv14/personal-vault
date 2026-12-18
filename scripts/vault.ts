@@ -10,6 +10,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { createInterface } from "node:readline/promises";
 import path from "node:path";
 import {
@@ -20,6 +22,16 @@ import {
   resolveDeployOptions,
   type DeployOptions,
 } from "./deploy-config.ts";
+import {
+  defaultAppName,
+  githubAppManifest,
+  isGithubAppConversion,
+  manifestFormAction,
+  manifestPage,
+  parseGithubAppFlags,
+  type GithubAppConversion,
+  type GithubAppFlags,
+} from "./github-app.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const TEMPLATE = path.join(root, "wrangler.toml");
@@ -524,6 +536,131 @@ async function ci() {
   await wranglerInherit(["deploy", "-c", configPath]);
 }
 
+function openBrowser(url: string): void {
+  const [command, args] =
+    process.platform === "darwin"
+      ? ["open", [url]]
+      : process.platform === "win32"
+        ? ["cmd", ["/c", "start", "", url]]
+        : ["xdg-open", [url]];
+  spawn(command, args, { stdio: "ignore", detached: true })
+    .on("error", () => style.info(`Open ${url} in a browser.`))
+    .unref();
+}
+
+function receiveManifestCode(flags: GithubAppFlags, server: string): Promise<string> {
+  const state = randomBytes(24).toString("base64url");
+  let port = 0;
+  return new Promise((resolve, reject) => {
+    const local = createServer((request, response) => {
+      const url = new URL(request.url ?? "/", "http://127.0.0.1");
+      if (url.pathname === "/") {
+        const manifest = githubAppManifest({
+          server,
+          name: flags.name ?? defaultAppName(server),
+          redirectUrl: `http://127.0.0.1:${port}/created`,
+          isPublic: flags.isPublic,
+        });
+        response.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
+        response.end(manifestPage(manifestFormAction(flags.org, state), manifest));
+        return;
+      }
+      const code = url.searchParams.get("code");
+      if (url.pathname === "/created" && code && url.searchParams.get("state") === state) {
+        response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+        response.end("The GitHub App is created. Return to the terminal.");
+        local.close();
+        resolve(code);
+        return;
+      }
+      response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("This request did not come from the page 7key opened.");
+    });
+    local.on("error", reject);
+    local.listen(0, "127.0.0.1", () => {
+      port = (local.address() as AddressInfo).port;
+      const start = `http://127.0.0.1:${port}/`;
+      style.info(`Opening ${start} — click "Create GitHub App" on GitHub.`);
+      openBrowser(start);
+    });
+  });
+}
+
+async function convertManifest(code: string): Promise<GithubAppConversion> {
+  const response = await fetch(
+    `https://api.github.com/app-manifests/${encodeURIComponent(code)}/conversions`,
+    {
+      method: "POST",
+      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+    },
+  );
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok || !isGithubAppConversion(body)) {
+    throw new Error(`GitHub did not return the new App (HTTP ${response.status})`);
+  }
+  return body;
+}
+
+async function githubApp() {
+  const flags = parseGithubAppFlags(process.argv.slice(3));
+  if (flags.production && !existsSync(PRODUCTION)) {
+    throw new Error("deploy/production.json is missing");
+  }
+  const production = flags.production
+    ? (JSON.parse(readFileSync(PRODUCTION, "utf8")) as DeployState)
+    : null;
+  if (production) {
+    accountEnv = { CLOUDFLARE_ACCOUNT_ID: production.accountId ?? "" };
+  } else {
+    await ensureLogin();
+  }
+  const saved = production ?? readState();
+  const { workerUrl, accountId, databaseId } = saved;
+  if (!workerUrl || !accountId || !databaseId) {
+    throw new Error(
+      flags.production
+        ? "deploy/production.json needs workerUrl, accountId and databaseId"
+        : "Never deployed. Run: npm run deploy",
+    );
+  }
+
+  style.step("Creating the GitHub App");
+  const app = await convertManifest(await receiveManifestCode(flags, workerUrl));
+  style.ok(`Created ${app.html_url}`);
+
+  const patch = { githubAppClientId: app.client_id, githubAppSlug: app.slug };
+  if (flags.production) {
+    writeFileSync(PRODUCTION, `${JSON.stringify({ ...saved, ...patch }, null, 2)}\n`);
+  } else {
+    writeState(patch);
+  }
+  const options = resolveDeployOptions({ ...saved, ...patch }, {});
+  const configPath = writeGeneratedConfig(accountId, databaseId, options);
+
+  style.step("Storing the client secret on the Worker");
+  const result = spawnSync(
+    process.execPath,
+    [WRANGLER, "secret", "put", "GITHUB_APP_CLIENT_SECRET", "-c", configPath],
+    { cwd: root, input: app.client_secret, encoding: "utf8", env: wranglerEnv() },
+  );
+  if (result.status !== 0) {
+    throw new Error(
+      `Could not set GITHUB_APP_CLIENT_SECRET: ${result.stderr || result.stdout}\n` +
+        `  Generate a new client secret at ${app.html_url}, then run: ` +
+        `npx wrangler secret put GITHUB_APP_CLIENT_SECRET -c ${path.basename(configPath)}`,
+    );
+  }
+  style.ok("GITHUB_APP_CLIENT_SECRET set");
+  style.info(
+    flags.production
+      ? "Commit deploy/production.json; the next deploy shows Connect GitHub in the CI tab."
+      : "Run npm run deploy; the CI tab then shows Connect GitHub.",
+  );
+}
+
 const COMMANDS: Record<string, () => Promise<void>> = {
   deploy,
   upgrade,
@@ -532,6 +669,7 @@ const COMMANDS: Record<string, () => Promise<void>> = {
   status,
   logs,
   backup,
+  "github-app": githubApp,
 };
 
 const command = process.argv[2];
@@ -564,6 +702,13 @@ if (!command || !(command in COMMANDS)) {
   status   Show the account and resources in use
   logs     Tail the Worker logs
   backup   Export the remote D1 database to backups/ (ciphertext only)
+  github-app  Create the GitHub App behind "Connect GitHub" in the console: opens
+           GitHub with the app filled in, then stores its client secret on the
+           Worker and its client ID and slug in the deploy options.
+           --org <org>     create it under an organization instead of your account
+           --name <name>   app name (default "7key <host>"; must be unique on GitHub)
+           --public        let accounts other than the owner install it
+           --production    use and update deploy/production.json
 `);
   process.exit(command ? 1 : 0);
 }

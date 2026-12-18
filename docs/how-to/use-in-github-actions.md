@@ -5,11 +5,35 @@ A workflow reads one environment of a project, for example Production of
 
 ## Link the repository
 
-1. Open the project in the console, then the **CI** tab.
-2. Select **Link a repository**, enter `owner/repo`, choose the environment, and
-   say where reads are allowed from: a branch (`main`) or a GitHub environment
-   (`production`). Only admins who are in the project's team can link.
-3. Copy **SEVENKEY_KEY** into the repository's secrets (Settings, Secrets and
+Only admins who are in the project's team can link.
+
+### With Connect GitHub
+
+1. Open the project in the console, then the **CI** tab, and select **Connect
+   GitHub**. GitHub asks you to authorize the 7key App; the first time, choose
+   which repositories it may reach with **Choose repositories on GitHub**.
+2. Pick the repository and the 7key environment, then where reads are allowed
+   from: a branch (the repository's default branch is filled in) or one of the
+   repository's GitHub environments.
+3. Select **Link and write to GitHub**. The console writes `SEVENKEY_KEY` as a
+   secret and `SEVENKEY_LINK` as a variable: into the repository's Actions
+   secrets and variables for a branch rule, or into the GitHub environment for
+   an environment rule. Both are written from your browser; the 7key server
+   never sees the key and keeps no GitHub token.
+
+If writing to GitHub fails after the link is made, the console shows
+`SEVENKEY_KEY` once, as in the manual flow, so you can add it by hand.
+
+The button appears only when the server has a GitHub App; on your own server,
+see [Set up the GitHub App](#set-up-the-github-app).
+
+### By hand
+
+1. In the **CI** tab, select **Link manually** (or **Link a repository** when
+   the server has no GitHub App), enter `owner/repo`, choose the environment,
+   and say where reads are allowed from: a branch (`main`) or a GitHub
+   environment (`production`).
+2. Copy **SEVENKEY_KEY** into the repository's secrets (Settings, Secrets and
    variables, Actions, New repository secret). The console shows it once and
    7key does not keep it; if it is lost, unlink and link again.
 
@@ -52,10 +76,13 @@ jobs:
     steps:
       - uses: Linhv14/7key-action@v1
         with:
-          link: <the link shown in the console>
+          link: ${{ vars.SEVENKEY_LINK }} # or the link shown in the console
           key: ${{ secrets.SEVENKEY_KEY }}
       - run: ./deploy.sh
 ```
+
+With an environment rule, add `environment: <name>` to the job so it can read
+the environment's secret and variable.
 
 Every value becomes an environment variable for the later steps of the job.
 Secret values are masked in the logs; variables are not. `id-token: write` lets
@@ -79,6 +106,25 @@ npx @7key/cli dotenv > .env            # a .env file
 ```
 
 Pin a version in CI, for example `npx @7key/cli@1.3.1`.
+
+## Set up the GitHub App
+
+On a server you run, create the App once from the repository root:
+
+```bash
+npm run github-app                  # under your GitHub account
+npm run github-app -- --org acme    # under an organization
+```
+
+A browser opens GitHub with the App filled in; select **Create GitHub App**.
+The script stores the client secret on the Worker and the client ID and slug in
+`.cf-state.json` (`--production`: `deploy/production.json`), then
+`npm run deploy` turns the button on. The App asks for Metadata (read), Actions
+(read, to list environments), Environments, Secrets and Variables (write) on
+repositories, has no webhook, and only acts with the token of the person using
+the console. Add `--public` when people outside your account or organization
+should install it. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` work as for
+`deploy`.
 
 ## What is checked
 

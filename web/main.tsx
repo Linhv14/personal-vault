@@ -4,6 +4,7 @@ import {
   ConsoleHost,
   Icon,
   localeSignal,
+  relayGithubOutcome,
   relayLinkOutcome,
   setHumanCheck,
   setUiLocale,
@@ -56,4 +57,4 @@ const root = document.getElementById("app");
 if (!root) {
   throw new Error("Missing #app");
 }
-render(relayLinkOutcome() ? <LinkReturned /> : <App />, root);
+render(relayLinkOutcome() || relayGithubOutcome() ? <LinkReturned /> : <App />, root);

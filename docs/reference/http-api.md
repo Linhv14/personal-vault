@@ -52,7 +52,8 @@ response also carries `turnstileSiteKey`, and `register`, `verify-email`,
 in the `X-Turnstile-Token` header, or answer `403 auth.bot_check_failed`.
 When `PRIVACY_URL` is set, the response carries it as `privacyUrl`; clients
 link the privacy policy only when it is present. `attachments` is `all`,
-`paid` or `off`; see [File attachments](#file-attachments).
+`paid` or `off`; see [File attachments](#file-attachments). When a GitHub App is
+configured, the response carries `githubApp: true`.
 
 ### `GET /api/time`
 
@@ -562,6 +563,27 @@ sealed }] }`: the environment key wrapped for the repository and the sealed
 values, nothing readable. `401 ci.unauthorized` for a missing or invalid token,
 `403 ci.forbidden` when the repository, branch or GitHub environment does not
 match the link. Rate limited per link.
+
+### `POST /api/github/connect`
+
+Session required. Body `{ "returnTo": "<url>", "publicKey": "<SPKI base64>",
+"install": false }`. `returnTo` must be `<origin>/app/` or
+`https://<extension id>.chromiumapp.org/`; `publicKey` is a P-256 key the page
+made for this attempt. Returns `{ state, url }`: `url` is GitHub's authorize
+page, or with `install: true` the App's install page, both carrying `state`.
+`state` is signed by the server, binds `returnTo` and `publicKey`, and expires
+after 10 minutes; nothing is stored. `404 github.not_configured` without a
+GitHub App, `400 github.invalid_request` for a bad body.
+
+### `GET /api/github/callback?code=<code>&state=<state>`
+
+No session; GitHub redirects here. `400 github.invalid_state` when `state` is
+missing, forged or expired, without calling GitHub. Otherwise the Worker
+exchanges `code` with the client secret and redirects to `returnTo` with
+`#github_token=<token wrapped for publicKey>&github_state=<state>`, or
+`#github_error=denied|failed&github_state=<state>`. The token is wrapped like a
+team key (ECDH P-256, AES-GCM, context `personal-vault/github-token/<state>`)
+and is neither stored nor logged.
 
 ## Items
 

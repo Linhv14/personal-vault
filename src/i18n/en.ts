@@ -580,6 +580,21 @@ export const en = {
   "ci.unlink": "Unlink",
   "ci.unlink_text": "{repository} stops reading this environment at once. Its key becomes useless.",
   "ci.unlinked": "Repository unlinked",
+  "ci.link_manually": "Link manually",
+  "ci.github_connect": "Connect GitHub",
+  "ci.github_title": "Link a GitHub repository",
+  "ci.github_link": "Link and write to GitHub",
+  "ci.github_loading": "Loading repositories…",
+  "ci.github_none": "The 7key GitHub App cannot reach any of your repositories yet.",
+  "ci.github_install": "Choose repositories on GitHub",
+  "ci.github_branch_hint": "SEVENKEY_KEY goes into the repository's Actions secrets.",
+  "ci.github_environment_hint": "SEVENKEY_KEY goes into this GitHub environment's secrets.",
+  "ci.github_written_repository":
+    "SEVENKEY_KEY (secret) and SEVENKEY_LINK (variable) were written to {repository}. 7key kept no copy of the key.",
+  "ci.github_written_environment":
+    "SEVENKEY_KEY (secret) and SEVENKEY_LINK (variable) were written to the {environment} environment. 7key kept no copy of the key.",
+  "ci.github_write_failed":
+    "The link works, but writing to GitHub failed: {reason} Add SEVENKEY_KEY to the repository by hand; it is shown only this once.",
   "orgs.audit_ci_read": "read secrets of",
   "orgs.audit_link_created": "linked a repository to",
   "orgs.audit_link_deleted": "unlinked a repository from",
@@ -595,6 +610,16 @@ export const en = {
     "This team vault is full ({megabytes} MB). Delete large items or notes first.",
   "error.ci.unauthorized": "A valid GitHub Actions OIDC token is required.",
   "error.ci.forbidden": "This repository or branch is not linked.",
+  "error.github.not_configured": "This server has no GitHub App set up.",
+  "error.github.invalid_request": "The GitHub connection request was not valid.",
+  "error.github.invalid_state":
+    "The GitHub connection expired or was not started here. Start again.",
+  "error.github.denied": "GitHub access was not granted.",
+  "error.github.failed": "GitHub did not confirm the connection. Try again.",
+  "error.github.expired": "The GitHub connection expired. Connect GitHub again.",
+  "error.github.forbidden":
+    "The 7key GitHub App cannot do this in that repository. Check which repositories it may access.",
+  "error.github.request_failed": "GitHub answered with an error ({status}).",
   "error.orgs.not_found": "Not found, or you are not a member.",
   "error.orgs.forbidden": "Your role does not allow this.",
   "error.orgs.invalid_name": "Use 1 to 80 characters.",

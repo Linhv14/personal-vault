@@ -1,6 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
 import { formText } from "#ui/form-data.js";
-import { ACTION_MAJOR, ACTION_REPOSITORY, DEFAULT_SERVER } from "#core/brand.js";
 import { isBranch, isGithubEnvironment, parseRepository } from "#core/ci.js";
 import { describeError } from "#i18n/index.js";
 import {
@@ -10,82 +9,19 @@ import {
   type Project,
   type RepoLink,
 } from "#ext/lib/projects.js";
+import { serverConfig } from "#ext/lib/api.js";
+import { connectGithub, githubToken } from "#ext/lib/github.js";
 import { getLocal } from "#ext/lib/storage.js";
 import { Icon } from "#ext/ui/components/Icon.js";
 import { IconButton } from "#ext/ui/components/IconButton.js";
+import { attempt } from "#ext/ui/store/feedback.js";
 import { useT } from "#ext/ui/i18n.js";
 import { Dialog, EmptyState, Field, When } from "../components.js";
-import { toast, useConsole } from "../data.js";
+import { useConsole } from "../data.js";
+import { CreatedDialog, type Created } from "./CreatedLink.js";
+import { GithubLinkDialog } from "./GithubLinkDialog.js";
 
 type Rule = "branch" | "environment";
-
-interface Created {
-  repository: string;
-  reference: string;
-  repoKey: string;
-}
-
-function copy(value: string, done: string) {
-  void navigator.clipboard.writeText(value).then(() => toast(done));
-}
-
-function workflow(reference: string, server: string): string {
-  return [
-    "permissions:",
-    "  id-token: write",
-    "  contents: read",
-    "",
-    "steps:",
-    `  - uses: ${ACTION_REPOSITORY}@${ACTION_MAJOR}`,
-    "    with:",
-    `      link: ${reference}`,
-    "      key: ${{ secrets.SEVENKEY_KEY }}",
-    ...(server === DEFAULT_SERVER ? [] : [`      server: ${server}`]),
-  ].join("\n");
-}
-
-function CreatedDialog({ created, onClose }: { created: Created; onClose: () => void }) {
-  const t = useT();
-  const [server, setServer] = useState(
-    location.origin.startsWith("chrome-extension") ? DEFAULT_SERVER : location.origin,
-  );
-  useEffect(() => {
-    if (!location.origin.startsWith("chrome-extension")) {
-      return;
-    }
-    void getLocal().then(({ apiUrl }) => apiUrl && setServer(apiUrl.replace(/\/$/, "")));
-  }, []);
-  const snippet = workflow(created.reference, server);
-  return (
-    <Dialog
-      title={t("ci.created_title", { repository: created.repository })}
-      submitLabel={t("console.done")}
-      onClose={onClose}
-      onSubmit={onClose}
-    >
-      <Field label="SEVENKEY_KEY" hint={t("ci.key_hint")}>
-        <div className="copy-field">
-          <code>{created.repoKey}</code>
-          <IconButton
-            icon="copy"
-            label={t("projects.copy")}
-            onClick={() => copy(created.repoKey, t("projects.copied"))}
-          />
-        </div>
-      </Field>
-      <Field label={t("ci.workflow")}>
-        <div className="copy-field block">
-          <pre>{snippet}</pre>
-          <IconButton
-            icon="copy"
-            label={t("projects.copy")}
-            onClick={() => copy(snippet, t("projects.copied"))}
-          />
-        </div>
-      </Field>
-    </Dialog>
-  );
-}
 
 function NewLinkDialog({
   project,
@@ -185,6 +121,8 @@ export function RepositoryLinks({ project, canManage }: { project: Project; canM
   const { detail, emailOf, run } = useConsole();
   const [links, setLinks] = useState<RepoLink[] | null>(null);
   const [creating, setCreating] = useState(false);
+  const [githubAvailable, setGithubAvailable] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
   const [removing, setRemoving] = useState<RepoLink | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -204,11 +142,38 @@ export function RepositoryLinks({ project, canManage }: { project: Project; canM
     void load();
   }, [project.id, project.generation]);
 
+  useEffect(() => {
+    void getLocal()
+      .then(({ apiUrl }) => serverConfig(apiUrl ?? ""))
+      .then((config) => setGithubAvailable(config.githubApp === true));
+  }, []);
+
+  const connect = () =>
+    void attempt(
+      async () => {
+        if (githubToken() || (await connectGithub())) {
+          setConnecting(true);
+        }
+      },
+      (failure) => describeError(failure, t),
+    );
+
   return (
     <>
       <div className="toolbar">
         <p className="toolbar-text">{t("ci.intro")}</p>
-        {canManage && (
+        {canManage && githubAvailable && (
+          <>
+            <button type="button" className="btn ghost" onClick={() => setCreating(true)}>
+              {t("ci.link_manually")}
+            </button>
+            <button type="button" className="btn primary" onClick={connect}>
+              <Icon name="link" />
+              {t("ci.github_connect")}
+            </button>
+          </>
+        )}
+        {canManage && !githubAvailable && (
           <button type="button" className="btn primary" onClick={() => setCreating(true)}>
             <Icon name="link" />
             {t("ci.link_title")}
@@ -273,6 +238,17 @@ export function RepositoryLinks({ project, canManage }: { project: Project; canM
           onClose={() => setCreating(false)}
           onCreated={(result) => {
             setCreating(false);
+            setCreated(result);
+            void load();
+          }}
+        />
+      )}
+      {connecting && (
+        <GithubLinkDialog
+          project={project}
+          onClose={() => setConnecting(false)}
+          onCreated={(result) => {
+            setConnecting(false);
             setCreated(result);
             void load();
           }}

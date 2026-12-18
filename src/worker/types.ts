@@ -29,6 +29,9 @@ export interface Env extends StoreEnv {
   ATTACHMENTS?: string;
   FILE_MAX_BYTES?: string;
   ACCOUNT_FILES_BYTES?: string;
+  GITHUB_APP_CLIENT_ID?: string;
+  GITHUB_APP_CLIENT_SECRET?: string;
+  GITHUB_APP_SLUG?: string;
 }
 
 export interface SessionContext {

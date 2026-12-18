@@ -380,6 +380,7 @@ export interface ServerConfig {
   emailVerification: boolean;
   turnstileSiteKey?: string;
   privacyUrl?: string;
+  githubApp?: boolean;
 }
 
 const SERVER_CONFIG_TIMEOUT_MS = 3000;
@@ -397,6 +398,7 @@ export async function serverConfig(apiUrl: string): Promise<ServerConfig> {
       emailVerification?: boolean;
       turnstileSiteKey?: unknown;
       privacyUrl?: unknown;
+      githubApp?: unknown;
     };
     const privacy = privacyUrl(body.privacyUrl);
     return {
@@ -406,6 +408,7 @@ export async function serverConfig(apiUrl: string): Promise<ServerConfig> {
         ? { turnstileSiteKey: body.turnstileSiteKey }
         : {}),
       ...(privacy ? { privacyUrl: privacy } : {}),
+      ...(body.githubApp === true ? { githubApp: true } : {}),
     };
   } catch {
     return { registrationOpen: false, emailVerification: false };

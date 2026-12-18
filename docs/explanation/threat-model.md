@@ -437,8 +437,8 @@ API responses and the share page carry `Strict-Transport-Security` with a
 two-year `max-age` and `includeSubDomains`, `X-Content-Type-Options: nosniff`
 and `Referrer-Policy: no-referrer`. The API answers cross-origin requests only
 from extension origins. The web dashboard at `/app` has a Content Security
-Policy that allows connections only to its own origin and the breach-check
-service. `/.well-known/security.txt` publishes the security contact
+Policy that allows connections only to its own origin, the breach-check
+service and `api.github.com` (for writing CI secrets with the GitHub App). `/.well-known/security.txt` publishes the security contact
 (`security@7key.online` unless the operator sets another) and links to
 [SECURITY.md](../../SECURITY.md). Public pages are also served as Markdown to
 clients that ask for `text/markdown`; the HTML responses keep their security

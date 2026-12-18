@@ -4,6 +4,7 @@ export { Icon } from "./ui/components/Icon.js";
 export { localeSignal, setUiLocale, useT } from "./ui/i18n.js";
 export { refreshSession, vaultKeySignal } from "./ui/store/session.js";
 export { previewInvite, type InvitePreview } from "./lib/orgs.js";
+export { relayGithubOutcome } from "./lib/github.js";
 export * as api from "./lib/api.js";
 export { assertMasterPasswordPolicy, checkNewMasterPassword } from "./lib/master-password.js";
 export { MasterPasswordInput } from "./ui/components/MasterPasswordInput.js";

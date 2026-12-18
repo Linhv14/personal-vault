@@ -10,6 +10,14 @@ version may change the API or storage format; such releases list the steps in
 
 ### Added
 
+- **Connect GitHub** in the console's CI tab: after authorizing the 7key GitHub
+  App, pick a repository and a branch or GitHub environment, and the browser
+  writes `SEVENKEY_KEY` (secret) and `SEVENKEY_LINK` (variable) into the
+  repository or environment itself. The server never sees the key and keeps no
+  GitHub token; the manual form remains as **Link manually**. Operators create
+  the App with `npm run github-app` (new Worker vars `GITHUB_APP_CLIENT_ID`,
+  `GITHUB_APP_SLUG` and secret `GITHUB_APP_CLIENT_SECRET`); without them the
+  button is hidden. The web dashboard's CSP now also allows `api.github.com`.
 - `7key import <file.env>` adds and updates the linked environment's secrets
   from a `.env` file: it prints added, changed and unchanged counts with the
   names (never a value), keeps names the file lacks, asks before writing
