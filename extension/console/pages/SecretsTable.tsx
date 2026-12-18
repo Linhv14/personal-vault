@@ -125,7 +125,7 @@ function SecretRow({
           />
         )}
       </td>
-      <td className="muted nowrap" title={emailOf(secret.updatedBy)}>
+      <td className="muted secret-updated" title={emailOf(secret.updatedBy)}>
         <When at={secret.updatedAt} />
       </td>
       <td className="row-actions">
@@ -198,6 +198,13 @@ export function SecretsTable({
   return (
     <>
       <table className="table secrets-table">
+        <colgroup>
+          <col className="col-name" />
+          <col />
+          <col className="col-hosts" />
+          <col className="col-updated" />
+          <col className="col-actions" />
+        </colgroup>
         <thead>
           <tr>
             <th>{t("console.secret_name")}</th>

@@ -18,6 +18,7 @@ import { openWithEnvironmentKey, type SecretContent } from "./projects.js";
 
 const REPO_KEY_PREFIX = "1pw1";
 const REPOSITORY = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+const GITHUB_URL = /^(?:https?:\/\/)?(?:www\.)?github\.com\//i;
 const BRANCH = /^[A-Za-z0-9._/-]{1,200}$/;
 const GITHUB_ENVIRONMENT = /^[A-Za-z0-9._ -]{1,255}$/;
 
@@ -63,8 +64,16 @@ export function linkKeyContext(linkId: string, generation: number): Bytes {
   return utf8Encode(`personal-vault/link-key/${linkId}/${generation}`);
 }
 
-export function isRepository(value: unknown): value is string {
-  return typeof value === "string" && REPOSITORY.test(value);
+export function parseRepository(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const repository = value
+    .trim()
+    .replace(GITHUB_URL, "")
+    .replace(/\/+$/, "")
+    .replace(/\.git$/i, "");
+  return REPOSITORY.test(repository) ? repository : null;
 }
 
 export function isBranch(value: unknown): value is string {

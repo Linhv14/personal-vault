@@ -739,8 +739,32 @@ a.cell-title:hover {
   font-size: 13px;
   font-weight: 600;
 }
-.secrets-table .secret-name {
-  width: 30%;
+.secrets-table {
+  min-width: 880px;
+  table-layout: fixed;
+}
+.secrets-table .col-name {
+  width: 24%;
+}
+.secrets-table .col-hosts {
+  width: 24%;
+}
+.secrets-table .col-updated {
+  width: 136px;
+}
+.secrets-table .col-actions {
+  width: 164px;
+}
+.secrets-table th,
+.secret-updated {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.secrets-table .secret-name,
+.secrets-table .secret-value,
+.secrets-table .secret-hosts {
+  overflow-wrap: anywhere;
 }
 .value-toggle {
   max-width: 100%;
@@ -1707,20 +1731,21 @@ tr.pending-row {
 .alert.suggest {
   background: var(--accent-soft);
 }
-.alert.suggest summary {
-  list-style: none;
-  cursor: pointer;
-}
-.alert.suggest summary::-webkit-details-marker {
-  display: none;
-}
 .alert.suggest .suggest-toggle {
+  padding: 0;
+  border: none;
+  background: none;
   color: var(--accent);
+  font: inherit;
   font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
 }
-.alert.suggest details[open] .suggest-toggle {
-  display: none;
+.suggest-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
 }
 .alert.suggest ul {
   margin: 6px 0 0;
@@ -1973,9 +1998,6 @@ tr.pending-row {
   margin-left: 10px;
 }
 
-.secret-hosts {
-  min-width: 180px;
-}
 .host-chips {
   display: flex;
   flex-wrap: wrap;
@@ -2054,6 +2076,7 @@ tr.pending-row {
 .host-chips input.host-input {
   flex: none;
   width: 170px;
+  max-width: 100%;
   min-height: 0;
   height: 26px;
   padding: 0 10px;

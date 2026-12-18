@@ -5,7 +5,7 @@ import { readJson, respond } from "../http.js";
 import { clientIp } from "../request.js";
 import { orgStore } from "../durable-objects.js";
 import type { AppBindings } from "../types.js";
-import { isBranch, isGithubEnvironment, isRepository } from "#core/ci.js";
+import { isBranch, isGithubEnvironment, parseRepository } from "#core/ci.js";
 import { isPublicKey } from "#core/identity.js";
 import {
   isSealedProject,
@@ -285,10 +285,11 @@ projects.post(
     const body = await readJson(c);
     const branch = body.branch ?? null;
     const githubEnvironment = body.githubEnvironment ?? null;
+    const repository = parseRepository(body.repository);
     if (
       !isUuid(body.id) ||
       !isEnvironmentId(body.environmentId) ||
-      !isRepository(body.repository) ||
+      repository === null ||
       (branch !== null && !isBranch(branch)) ||
       (githubEnvironment !== null && !isGithubEnvironment(githubEnvironment)) ||
       (branch === null && githubEnvironment === null) ||
@@ -301,7 +302,7 @@ projects.post(
     const link = {
       id: body.id,
       environmentId: body.environmentId,
-      repository: body.repository,
+      repository,
       branch,
       githubEnvironment,
       publicKey: body.publicKey,

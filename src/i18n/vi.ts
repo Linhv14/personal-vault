@@ -500,6 +500,7 @@ export const vi: Catalogue = {
   "console.agent_hosts_suggest_title":
     "{count} secret có thể dùng cho AI agent: 7key gợi ý các host được phép gửi tới.",
   "console.agent_hosts_suggest_show": "Xem",
+  "console.agent_hosts_suggest_hide": "Ẩn",
   "console.agent_hosts_apply": "Áp dụng host gợi ý",
   "console.agent_hosts_applied": "Đã đặt host cho agent",
   "console.agent_hosts_remove": "Gỡ {host}",
@@ -562,7 +563,7 @@ export const vi: Catalogue = {
   "ci.allowed": "Cho phép từ",
   "ci.rule_branch": "Nhánh",
   "ci.rule_environment": "Environment của GitHub",
-  "ci.invalid_repository": "Nhập theo dạng owner/repo như trên GitHub.",
+  "ci.invalid_repository": "Nhập theo dạng owner/repository, ví dụ acme/api.",
   "ci.invalid_rule": "Tên nhánh hoặc environment không hợp lệ.",
   "ci.created_title": "Đã liên kết {repository}",
   "ci.key_hint":

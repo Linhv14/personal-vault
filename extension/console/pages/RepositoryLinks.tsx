@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { formText } from "#ui/form-data.js";
 import { ACTION_MAJOR, ACTION_REPOSITORY, DEFAULT_SERVER } from "#core/brand.js";
-import { isBranch, isGithubEnvironment, isRepository } from "#core/ci.js";
+import { isBranch, isGithubEnvironment, parseRepository } from "#core/ci.js";
 import { describeError } from "#i18n/index.js";
 import {
   createLink,
@@ -109,9 +109,9 @@ function NewLinkDialog({
       onClose={onClose}
       onSubmit={(form) => {
         const data = new FormData(form);
-        const repository = formText(data, "repository").trim();
+        const repository = parseRepository(formText(data, "repository"));
         const value = formText(data, "rule").trim();
-        if (!isRepository(repository)) {
+        if (repository === null) {
           return setError(t("ci.invalid_repository"));
         }
         if (rule === "branch" ? !isBranch(value) : !isGithubEnvironment(value)) {

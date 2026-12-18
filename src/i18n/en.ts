@@ -503,6 +503,7 @@ export const en = {
   "console.agent_hosts_suggest_title":
     "{count, plural, one {# secret is} other {# secrets are}} ready for AI agents: 7key suggests the hosts they may be sent to.",
   "console.agent_hosts_suggest_show": "Show",
+  "console.agent_hosts_suggest_hide": "Hide",
   "console.agent_hosts_apply": "Apply suggested hosts",
   "console.agent_hosts_applied": "Agent hosts set",
   "console.agent_hosts_remove": "Remove {host}",
@@ -565,7 +566,7 @@ export const en = {
   "ci.allowed": "Allowed from",
   "ci.rule_branch": "Branch",
   "ci.rule_environment": "GitHub environment",
-  "ci.invalid_repository": "Use owner/repository, as on GitHub.",
+  "ci.invalid_repository": "Enter owner/repository, like acme/api.",
   "ci.invalid_rule": "That branch or environment name is not valid.",
   "ci.created_title": "{repository} is linked",
   "ci.key_hint":

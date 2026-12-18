@@ -11,6 +11,7 @@ import {
   type Project,
 } from "#ext/lib/projects.js";
 import { Icon } from "#ext/ui/components/Icon.js";
+import { IconButton } from "#ext/ui/components/IconButton.js";
 import { useT } from "#ext/ui/i18n.js";
 import { EmptyState, PageHeader, PageSkeleton, SearchInput, SkeletonTable } from "../components.js";
 import { pending$, toast, useConsole } from "../data.js";
@@ -108,6 +109,7 @@ function ProjectView({
 }) {
   const t = useT();
   const { detail, team, me } = useConsole();
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const { secrets, setSecrets, error, busyIds, mutate } = state;
   const orgId = detail.org.id;
   const projectId = project.id;
@@ -162,7 +164,7 @@ function ProjectView({
     writable,
     mutate,
   });
-  const { suggestedNames, applySuggestions } = useHostSuggestions({
+  const { suggestedNames, visible, applySuggestions, dismissSuggestions } = useHostSuggestions({
     orgId,
     project,
     all,
@@ -207,24 +209,39 @@ function ProjectView({
         }
       />
 
-      {suggestedNames.length > 0 && editable && (
+      {visible && editable && (
         <div className="alert suggest action">
-          <details>
-            <summary>
-              {t("console.agent_hosts_suggest_title", { count: suggestedNames.length })}{" "}
-              <span className="suggest-toggle">{t("console.agent_hosts_suggest_show")}</span>
-            </summary>
-            <ul>
-              {suggestedNames.map(({ secret, hosts }) => (
-                <li key={secret.name}>
-                  <code>{secret.name}</code> → <code>{hosts.join(", ")}</code>
-                </li>
-              ))}
-            </ul>
-          </details>
-          <button type="button" className="btn primary sm" onClick={applySuggestions}>
-            {t("console.agent_hosts_apply")}
-          </button>
+          <div>
+            {t("console.agent_hosts_suggest_title", { count: suggestedNames.length })}{" "}
+            <button
+              type="button"
+              className="suggest-toggle"
+              aria-expanded={suggestionsOpen}
+              aria-controls="host-suggestion-list"
+              onClick={() => setSuggestionsOpen(!suggestionsOpen)}
+            >
+              {t(
+                suggestionsOpen
+                  ? "console.agent_hosts_suggest_hide"
+                  : "console.agent_hosts_suggest_show",
+              )}
+            </button>
+            {suggestionsOpen && (
+              <ul id="host-suggestion-list">
+                {suggestedNames.map(({ secret, hosts }) => (
+                  <li key={secret.name}>
+                    <code>{secret.name}</code> → <code>{hosts.join(", ")}</code>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="suggest-actions">
+            <button type="button" className="btn primary sm" onClick={applySuggestions}>
+              {t("console.agent_hosts_apply")}
+            </button>
+            <IconButton icon="close" label={t("console.dismiss")} onClick={dismissSuggestions} />
+          </div>
         </div>
       )}
 

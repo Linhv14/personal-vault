@@ -89,6 +89,10 @@ function isGenerations(value: unknown): value is Record<string, number> {
   return isPlainObject(value) && Object.values(value).every(isFiniteNumber);
 }
 
+function isIdLists(value: unknown): value is Record<string, string[]> {
+  return isPlainObject(value) && Object.values(value).every(isStringArray);
+}
+
 const FIELDS: { [K in keyof LocalState]-?: Guard<NonNullable<LocalState[K]>> } = {
   apiUrl: isHttpUrl,
   email: isString,
@@ -124,6 +128,7 @@ const FIELDS: { [K in keyof LocalState]-?: Guard<NonNullable<LocalState[K]>> } =
   identity: shaped({ publicKey: isString, wrappedPrivateKey: isSealedData }),
   sharedVaults: arrayOf(isSharedVault),
   sharedGenerations: isGenerations,
+  dismissedHostSuggestions: isIdLists,
 };
 
 function itemCount(items: unknown): number {

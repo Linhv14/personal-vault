@@ -34,6 +34,7 @@ export interface LocalState {
   identity?: { publicKey: string; wrappedPrivateKey: SealedData };
   sharedVaults?: CachedSharedVault[];
   sharedGenerations?: Record<string, number>;
+  dismissedHostSuggestions?: Record<string, string[]>;
 }
 
 export interface CachedSharedVault {

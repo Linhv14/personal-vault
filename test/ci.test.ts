@@ -3,7 +3,7 @@ import {
   decodeRepoKey,
   encodeRepoKey,
   isBranch,
-  isRepository,
+  parseRepository,
   parseLinkReference,
   ruleAllows,
   type GithubClaims,
@@ -49,10 +49,27 @@ describe("repository links", () => {
   });
 
   it("validates repository and branch names", () => {
-    expect(isRepository("acme/api.web")).toBe(true);
-    expect(isRepository("acme")).toBe(false);
-    expect(isRepository("acme/api/x")).toBe(false);
+    expect(parseRepository("acme/api.web")).toBe("acme/api.web");
+    expect(parseRepository("acme")).toBeNull();
+    expect(parseRepository("acme/api/x")).toBeNull();
+    expect(parseRepository(42)).toBeNull();
     expect(isBranch("release/2026")).toBe(true);
     expect(isBranch("../main")).toBe(false);
+  });
+
+  it("normalises GitHub repository URLs to owner/repo", () => {
+    for (const input of [
+      "https://github.com/wasend-app/wasend-api",
+      "http://github.com/wasend-app/wasend-api",
+      "https://www.github.com/wasend-app/wasend-api/",
+      "github.com/wasend-app/wasend-api.git",
+      "  HTTPS://GitHub.com/wasend-app/wasend-api.git/  ",
+      "wasend-app/wasend-api/",
+    ]) {
+      expect(parseRepository(input)).toBe("wasend-app/wasend-api");
+    }
+    expect(parseRepository("https://gitlab.com/wasend-app/wasend-api")).toBeNull();
+    expect(parseRepository("https://github.com/wasend-app/wasend-api/tree/main")).toBeNull();
+    expect(parseRepository("https://evil.example/github.com/acme/api")).toBeNull();
   });
 });
