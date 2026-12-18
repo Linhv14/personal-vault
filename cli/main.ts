@@ -18,6 +18,8 @@ import {
   type Context,
   type Flags,
 } from "./account/commands.js";
+import { ciLink, ciLinks } from "./account/ci-link.js";
+import { AgentError } from "./agent/session.js";
 import { agentMain } from "./agent/main.js";
 import { mcpMain } from "./mcp/main.js";
 import { CLI_VERSION } from "./version.js";
@@ -46,6 +48,13 @@ On your computer
                       Delete the named secrets from the linked environment
   agent -- <command…> Let an AI agent use secrets it cannot see (7key agent --help)
   mcp                 Serve the same to an AI agent over MCP (7key mcp --help)
+  ci link --repo <owner/repo> (--branch <name> | --github-env <name>)
+         [--no-gh] [--yes]
+                      Link a GitHub repository to the environment: the key is
+                      made here and stored with gh as the SEVENKEY_KEY secret,
+                      the link as the SEVENKEY_LINK variable (on the GitHub
+                      environment with --github-env, else on the repository)
+  ci links            List the repositories linked to the project
   whoami | logout | --version
   login --insecure-file-store
                       Without a system keyring, keep the session in a plain
@@ -81,6 +90,11 @@ const LOCAL: Record<string, (flags: Flags, context: Context) => Promise<number>>
 };
 
 const POSITIONAL = new Set(["read", "import", "set", "unset"]);
+
+const CI: Record<string, (flags: Flags, context: Context) => Promise<number>> = {
+  link: ciLink,
+  links: ciLinks,
+};
 
 interface Parsed {
   command: string | undefined;
@@ -133,6 +147,14 @@ export async function main(
   }
   if (argv[0] === "mcp") {
     return mcpMain(argv.slice(1), env);
+  }
+  if (argv[0] === "ci") {
+    const ci = argv[1] ? CI[argv[1]] : undefined;
+    if (!ci) {
+      throw new AgentError("Usage: 7key ci link --repo <owner/repo> …, or 7key ci links");
+    }
+    const flags = parseFlags(argv.slice(2));
+    return ci(flags, defaultContext(env, { insecureFileStore: flags.insecureFileStore }));
   }
   const local = argv[0] ? LOCAL[argv[0]] : undefined;
   const ciCommand = argv[0] === "run" || argv[0] === "dotenv";

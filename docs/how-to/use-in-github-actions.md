@@ -13,6 +13,32 @@ A workflow reads one environment of a project, for example Production of
    variables, Actions, New repository secret). The console shows it once and
    7key does not keep it; if it is lost, unlink and link again.
 
+## From the terminal
+
+An admin can do the same with the `7key` CLI and the
+[GitHub CLI](https://cli.github.com) logged in (`gh auth login`):
+
+```bash
+7key ci link --repo acme/api --github-env production --project payments-api --env production
+7key ci link --repo acme/api --branch main
+```
+
+The CLI makes the repository key on your machine, sends the server only the
+wrapped key, then stores the key with `gh secret set SEVENKEY_KEY` (on standard
+input, never in the command line) and the link with
+`gh variable set SEVENKEY_LINK`. With `--github-env` both go on that GitHub
+environment, which must already exist; with `--branch` they go on the
+repository. If `gh` cannot store the key, the link is removed again. It asks
+before linking; `--yes` skips. Without `--project` and `--env` it uses the
+folder linked by `7key link`.
+
+With `--no-gh`, or without `gh`, it prints the link, the key once and the two
+`gh` commands to run yourself. It shows the key only in a terminal, and refuses
+before linking anything otherwise.
+
+`7key ci links` lists the repositories linked to the project. In the workflow,
+use `link: ${{ vars.SEVENKEY_LINK }}`.
+
 ## Add the step
 
 ```yaml

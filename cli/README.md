@@ -159,6 +159,21 @@ get real values. The login goes back when the agent exits.
 
 ## Use secrets in CI
 
+Link a repository from the terminal (organization admins only). The repository
+key is made on your machine; the server only gets it wrapped. With the
+[GitHub CLI](https://cli.github.com) logged in, 7key stores it as the
+`SEVENKEY_KEY` secret and the link as the `SEVENKEY_LINK` variable:
+
+```bash
+7key ci link --repo acme/api --github-env production   # on that GitHub environment
+7key ci link --repo acme/api --branch main             # on the repository
+7key ci links                                           # repositories linked to the project
+```
+
+It uses the linked project and environment, or `--project` and `--env`; it asks
+before linking (`--yes` skips). With `--no-gh`, or without `gh`, it prints the
+key once and the two `gh` commands, and only in a terminal.
+
 In GitHub Actions, the [7key Action](https://github.com/Linhv14/7key-action)
 is the simplest. The CLI does the same from any shell, authenticated by GitHub
 OIDC and the repository key shown in the console:

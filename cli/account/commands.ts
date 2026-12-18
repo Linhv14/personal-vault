@@ -35,6 +35,7 @@ import { findLink, LINK_FILE, writeLink } from "./link.js";
 import { forgetDeadHold, heldLoginMessage, loginHold } from "./login-hold.js";
 import { describePlan, parseEnvFile, planImport } from "./env-file.js";
 import { injectTemplate, parseReference, type Scope } from "./reference.js";
+import { spawnProcess, type RunProcess } from "./process.js";
 import { ssoSignIn } from "./sso.js";
 
 export interface Flags {
@@ -51,6 +52,10 @@ export interface Flags {
   allowEmpty?: boolean;
   insecureFileStore?: boolean;
   sso?: boolean;
+  repo?: string;
+  branch?: string;
+  githubEnvironment?: string;
+  noGh?: boolean;
   positional?: string[];
   command: string[];
 }
@@ -70,6 +75,7 @@ export interface Context {
   stdinIsTTY?: boolean;
   readInput?: () => Promise<string>;
   openUrl?: (url: string) => void;
+  runProcess?: RunProcess;
 }
 
 function openInBrowser(url: string): void {
@@ -111,6 +117,7 @@ export function defaultContext(
     stdinIsTTY: process.stdin.isTTY === true,
     readInput: readStdin,
     openUrl: openInBrowser,
+    runProcess: spawnProcess,
   };
 }
 
@@ -143,6 +150,14 @@ export function parseFlags(argv: string[], options: { positional?: boolean } = {
       flags.input = value();
     } else if (arg === "-o" || arg === "--out") {
       flags.output = value();
+    } else if (arg === "--repo") {
+      flags.repo = value();
+    } else if (arg === "--branch") {
+      flags.branch = value();
+    } else if (arg === "--github-env") {
+      flags.githubEnvironment = value();
+    } else if (arg === "--no-gh") {
+      flags.noGh = true;
     } else if (arg === "--sso") {
       flags.sso = true;
     } else if (arg === "--force") {
@@ -171,7 +186,7 @@ export function currentSession(context: Context): Session | null {
   return login ? sessionOf(login, context.request) : null;
 }
 
-function requireSession(context: Context): Session {
+export function requireSession(context: Context): Session {
   if (context.env.SEVENKEY_AGENT === "1") {
     throw new AgentError("7key does not hand out secrets inside 7key agent");
   }
