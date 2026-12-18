@@ -170,7 +170,7 @@ export function parseFlags(argv: string[], options: { positional?: boolean } = {
       flags.allowEmpty = true;
     } else if (arg === INSECURE_FILE_STORE_FLAG) {
       flags.insecureFileStore = true;
-    } else if (options.positional && !arg.startsWith("-")) {
+    } else if (options.positional && (arg === "-" || !arg.startsWith("-"))) {
       flags.positional = [...(flags.positional ?? []), arg];
     } else {
       throw new AgentError(`Unexpected argument: ${arg}`);
@@ -550,9 +550,13 @@ const where = (selected: Selected) => `${selected.projectName} / ${selected.envi
 export async function importEnv(flags: Flags, context: Context): Promise<number> {
   const [file, ...extra] = flags.positional ?? [];
   if (!file || extra.length) {
-    throw new AgentError("Usage: 7key import <file.env> [--dry-run] [--yes]");
+    throw new AgentError("Usage: 7key import <file.env | -> [--dry-run] [--yes]");
   }
-  const entries = parseEnvFile(readFileSync(path.resolve(context.cwd, file), "utf8"));
+  const text =
+    file === "-"
+      ? await (context.readInput ?? readStdin)()
+      : readFileSync(path.resolve(context.cwd, file), "utf8");
+  const entries = parseEnvFile(text);
   if (entries.length === 0) {
     throw new AgentError(`${file} holds no NAME=VALUE line`);
   }

@@ -382,4 +382,18 @@ describe("7key import and set against a fake server", () => {
     expect(declined).toBe(1);
     expect(vault.posted).toEqual([]);
   });
+
+  it("accepts - as the stdin file argument", () => {
+    expect(parseFlags(["-"], { positional: true }).positional).toEqual(["-"]);
+  });
+
+  it("import - reads the .env from stdin", async () => {
+    const vault = await fakeVault([]);
+    const code = await importEnv(
+      { ...target, yes: true, positional: ["-"] },
+      vault.context({ readInput: async () => "PIPED=from_stdin\n" }),
+    );
+    expect(code).toBe(0);
+    expect((await vault.values()).PIPED?.value).toBe("from_stdin");
+  });
 });

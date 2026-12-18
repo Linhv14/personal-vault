@@ -38,9 +38,10 @@ On your computer
   inject [-i <file>] [-o <file>] [--force]
                       Fill {{ 7key:NAME }} and {{ 7key://<project>/<env>/<NAME> }}
                       in a template (stdin by default); -o writes a 0600 file
-  import <file.env> [--dry-run] [--yes]
+  import <file.env | -> [--dry-run] [--yes]
                       Add and update the linked secrets from a .env file;
-                      prints names only, keeps names the file does not have
+                      prints names only, keeps names the file does not have;
+                      - reads the .env from stdin
   set <NAME> [--allow-empty]
                       Store one value read from stdin (hidden prompt in a
                       terminal), so it stays out of the command line
