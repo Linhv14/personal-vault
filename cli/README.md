@@ -59,6 +59,10 @@ stays the same when the project is renamed.
 | `7key secrets`                | List the names, without values                        |
 | `7key read <reference>`       | Print one value                                       |
 | `7key inject -i <template>`   | Fill a template with values                           |
+| `7key import .env --dry-run`  | Show what a `.env` file would add or change, by name  |
+| `7key import .env`            | Add and update secrets from it (asks; `--yes` skips)  |
+| `… \| 7key set <NAME>`        | Store one value read from stdin                       |
+| `7key unset <NAME…>`              | Delete the named secrets                              |
 | `--env production`            | Use another environment of the linked project         |
 | `--project <ref> --env <ref>` | Use a project without linking the folder              |
 | `7key login --sso`            | Sign in through your organization's identity provider |

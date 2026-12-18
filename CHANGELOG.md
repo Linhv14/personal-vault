@@ -8,6 +8,19 @@ version may change the API or storage format; such releases list the steps in
 
 ## [Unreleased]
 
+### Added
+
+- `7key import <file.env>` adds and updates the linked environment's secrets
+  from a `.env` file: it prints added, changed and unchanged counts with the
+  names (never a value), keeps names the file lacks, asks before writing
+  (`--yes` skips) and has `--dry-run`. `7key set <NAME>` stores one value read
+  from standard input, so it stays out of the command line. `7key unset <NAME…>`
+  deletes the named secrets after asking (`--yes` skips); a name the environment
+  lacks stops it before anything is deleted.
+- `7key link` and every other choice in the CLI now use an arrow-key picker
+  (`j`/`k` too, type to filter in long lists, Esc cancels). Without a terminal
+  it names the flag to pass instead of waiting for an answer.
+
 ### Fixed
 
 - A second `7key mcp` or `7key agent` started while another holds the login

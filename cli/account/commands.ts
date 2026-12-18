@@ -1,22 +1,27 @@
 import { spawn } from "node:child_process";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { formatDotenv, handleOf, refersTo } from "#core/projects.js";
+import { formatDotenv, handleOf, isSecretName, refersTo } from "#core/projects.js";
 import { DEFAULT_SERVER } from "#core/brand.js";
 import { remember, remembered } from "../agent/config.js";
 import {
   AgentError,
+  deleteSecrets,
   listOrgs,
   listProjects,
   loadEnvironment,
   noteAccess,
   selectEnvironment,
+  ServerRefusal,
   signIn,
   signOut,
+  writeSecrets,
   type Selected,
   type Session,
+  type StoredSecret,
 } from "../agent/session.js";
-import { ask, askHidden, choose } from "../agent/terminal.js";
+import { choose } from "../agent/picker.js";
+import { ask, askHidden, confirm } from "../agent/terminal.js";
 import {
   loadLogin,
   loginOf,
@@ -28,6 +33,7 @@ import {
 } from "./credentials.js";
 import { findLink, LINK_FILE, writeLink } from "./link.js";
 import { forgetDeadHold, heldLoginMessage, loginHold } from "./login-hold.js";
+import { describePlan, parseEnvFile, planImport } from "./env-file.js";
 import { injectTemplate, parseReference, type Scope } from "./reference.js";
 import { ssoSignIn } from "./sso.js";
 
@@ -40,6 +46,9 @@ export interface Flags {
   input?: string;
   output?: string;
   force?: boolean;
+  dryRun?: boolean;
+  yes?: boolean;
+  allowEmpty?: boolean;
   insecureFileStore?: boolean;
   sso?: boolean;
   positional?: string[];
@@ -55,8 +64,10 @@ export interface Context {
   out: (text: string) => void;
   ask: (question: string) => Promise<string>;
   askPassword: (question: string) => Promise<string>;
-  choose: (title: string, options: string[]) => Promise<number>;
+  choose: (title: string, options: string[], flag: string) => Promise<number>;
+  confirm?: (question: string) => Promise<boolean>;
   isTTY?: boolean;
+  stdinIsTTY?: boolean;
   readInput?: () => Promise<string>;
   openUrl?: (url: string) => void;
 }
@@ -95,7 +106,9 @@ export function defaultContext(
     ask,
     askPassword: askHidden,
     choose,
+    confirm,
     isTTY: process.stdout.isTTY === true,
+    stdinIsTTY: process.stdin.isTTY === true,
     readInput: readStdin,
     openUrl: openInBrowser,
   };
@@ -134,6 +147,12 @@ export function parseFlags(argv: string[], options: { positional?: boolean } = {
       flags.sso = true;
     } else if (arg === "--force") {
       flags.force = true;
+    } else if (arg === "--dry-run") {
+      flags.dryRun = true;
+    } else if (arg === "--yes" || arg === "-y") {
+      flags.yes = true;
+    } else if (arg === "--allow-empty") {
+      flags.allowEmpty = true;
     } else if (arg === INSECURE_FILE_STORE_FLAG) {
       flags.insecureFileStore = true;
     } else if (options.positional && !arg.startsWith("-")) {
@@ -269,6 +288,7 @@ async function pick<T>(
   wanted: string | undefined,
   name: (item: T) => { id: string; name: string },
   context: Context,
+  flag: string,
 ): Promise<T> {
   if (items.length === 0) {
     throw new AgentError(`No ${title.toLowerCase()} to choose from`);
@@ -289,7 +309,7 @@ async function pick<T>(
     context.log(`${title}: ${label(items[0]!)}`);
     return items[0]!;
   }
-  return items[await context.choose(title, items.map(label))]!;
+  return items[await context.choose(title, items.map(label), flag)]!;
 }
 
 export async function link(flags: Flags, context: Context): Promise<number> {
@@ -301,6 +321,7 @@ export async function link(flags: Flags, context: Context): Promise<number> {
     flags.org,
     (entry) => entry,
     context,
+    "--org",
   );
   const project = await pick(
     "Project",
@@ -309,6 +330,7 @@ export async function link(flags: Flags, context: Context): Promise<number> {
     flags.project,
     (entry) => ({ id: entry.projectId, name: entry.content.name }),
     context,
+    "--project",
   );
   const environment = await pick(
     "Environment",
@@ -317,6 +339,7 @@ export async function link(flags: Flags, context: Context): Promise<number> {
     flags.environment,
     (entry) => entry,
     context,
+    "--env",
   );
   const file = writeLink(context.cwd, {
     server: session.server,
@@ -481,5 +504,124 @@ export async function inject(flags: Flags, context: Context): Promise<number> {
   context.log(
     `7key: injected ${result.count} ${result.count === 1 ? "reference" : "references"}${target ? ` into ${flags.output}` : ""}`,
   );
+  return 0;
+}
+
+const WRITE_REFUSALS: Record<string, string> = {
+  "orgs.protected_environment":
+    "this environment is protected; turn protection off in the console to write from the CLI",
+  "orgs.read_only": "you can only view this project",
+  "orgs.secret_limit": "the project would go over its secret limit",
+  "orgs.stale_team_key": "the team key changed while 7key was working; run the command again",
+  "orgs.rekey_required": "the team key must be rotated in the console first",
+};
+
+async function save(session: Session, selected: Selected, writes: StoredSecret[]): Promise<void> {
+  try {
+    await writeSecrets(session, selected, writes);
+  } catch (error) {
+    const reason = error instanceof ServerRefusal && error.code && WRITE_REFUSALS[error.code];
+    if (reason) {
+      throw new AgentError(
+        `Nothing more written to ${selected.projectName} / ${selected.environment.name}: ${reason}`,
+      );
+    }
+    throw error;
+  }
+}
+
+const where = (selected: Selected) => `${selected.projectName} / ${selected.environment.name}`;
+
+export async function importEnv(flags: Flags, context: Context): Promise<number> {
+  const [file, ...extra] = flags.positional ?? [];
+  if (!file || extra.length) {
+    throw new AgentError("Usage: 7key import <file.env> [--dry-run] [--yes]");
+  }
+  const entries = parseEnvFile(readFileSync(path.resolve(context.cwd, file), "utf8"));
+  if (entries.length === 0) {
+    throw new AgentError(`${file} holds no NAME=VALUE line`);
+  }
+  const session = requireSession(context);
+  const selected = await resolveSelection(flags, context, session);
+  const plan = planImport(selected.secrets, entries);
+  context.log(`7key: ${file} into ${where(selected)}`);
+  for (const line of describePlan(plan)) {
+    context.log(line);
+  }
+  if (plan.writes.length === 0) {
+    context.log("Nothing to write.");
+    return 0;
+  }
+  if (flags.dryRun) {
+    context.log("Dry run: nothing written.");
+    return 0;
+  }
+  const question = `Write ${plan.writes.length} to ${where(selected)}? [y/N] `;
+  if (!flags.yes && !(await (context.confirm ?? confirm)(question))) {
+    context.log("Nothing written. Pass --yes to write without asking.");
+    return 1;
+  }
+  await save(session, selected, plan.writes);
+  context.log(`7key: wrote ${plan.writes.length} to ${where(selected)}`);
+  return 0;
+}
+
+async function readValue(name: string, context: Context): Promise<string> {
+  if (context.stdinIsTTY) {
+    return context.askPassword(`Value for ${name}: `);
+  }
+  const text = await (context.readInput ?? readStdin)();
+  return text.replace(/\r?\n$/, "");
+}
+
+export async function setSecret(flags: Flags, context: Context): Promise<number> {
+  const [name, ...extra] = flags.positional ?? [];
+  if (!name || extra.length) {
+    throw new AgentError('Usage: printf %s "$VALUE" | 7key set <NAME>');
+  }
+  if (!isSecretName(name)) {
+    throw new AgentError(
+      `${name} is not a valid name (letters, digits, _ . -; starting with a letter or _)`,
+    );
+  }
+  const session = requireSession(context);
+  const value = await readValue(name, context);
+  if (!value && !flags.allowEmpty) {
+    throw new AgentError(`No value for ${name} on stdin; pass --allow-empty to store ""`);
+  }
+  const selected = await resolveSelection(flags, context, session);
+  const plan = planImport(selected.secrets, [{ name, value }]);
+  if (plan.unchanged.length) {
+    context.log(`7key: ${name} in ${where(selected)} already has this value`);
+    return 0;
+  }
+  await save(session, selected, plan.writes);
+  context.log(`7key: ${plan.added.length ? "added" : "updated"} ${name} in ${where(selected)}`);
+  return 0;
+}
+
+export async function unsetSecrets(flags: Flags, context: Context): Promise<number> {
+  const names = flags.positional ?? [];
+  if (names.length === 0) {
+    throw new AgentError("Usage: 7key unset <NAME…> [--yes]");
+  }
+  const session = requireSession(context);
+  const selected = await resolveSelection(flags, context, session);
+  const doomed = selected.secrets.filter((secret) => names.includes(secret.name));
+  const missing = names.filter((name) => !doomed.some((secret) => secret.name === name));
+  if (missing.length) {
+    throw new AgentError(`Not in ${where(selected)}: ${missing.join(", ")}. Nothing deleted.`);
+  }
+  const question = `Delete ${names.length} from ${where(selected)}: ${names.join(", ")}? [y/N] `;
+  if (!flags.yes && !(await (context.confirm ?? confirm)(question))) {
+    context.log("Nothing deleted. Pass --yes to delete without asking.");
+    return 1;
+  }
+  await deleteSecrets(
+    session,
+    selected,
+    doomed.map((secret) => secret.id),
+  );
+  context.log(`7key: deleted ${names.length} from ${where(selected)}`);
   return 0;
 }

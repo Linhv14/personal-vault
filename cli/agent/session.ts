@@ -14,6 +14,7 @@ import {
   openProject,
   refersTo,
   openSecretWithOrigin,
+  sealSecret,
   type Environment,
   type ProjectContent,
   type SecretAccess,
@@ -53,13 +54,17 @@ export interface Session {
   request: typeof fetch;
 }
 
+export type StoredSecret = SecretContent & { id: string };
+
 export interface Selected {
   orgId: string;
   teamId: string;
   projectId: string;
   projectName: string;
+  project: ProjectContent;
+  generation: number;
   environment: Environment;
-  secrets: SecretContent[];
+  secrets: StoredSecret[];
 }
 
 export async function call<T>(
@@ -325,27 +330,29 @@ async function openEnvironment(
     `/api/orgs/${choice.orgId}/teams/${choice.teamId}/projects/${choice.projectId}/environments/${environment.id}/secrets`,
   );
   const opened = await Promise.all(
-    secrets.map(
-      async (record) =>
-        (
-          await openSecretWithOrigin(
-            choice.content,
-            {
-              projectId: choice.projectId,
-              generation: choice.generation,
-              environmentId: environment.id,
-              secretId: record.id,
-            },
-            record.sealed,
-          )
-        ).content,
-    ),
+    secrets.map(async (record) => ({
+      ...(
+        await openSecretWithOrigin(
+          choice.content,
+          {
+            projectId: choice.projectId,
+            generation: choice.generation,
+            environmentId: environment.id,
+            secretId: record.id,
+          },
+          record.sealed,
+        )
+      ).content,
+      id: record.id,
+    })),
   );
   return {
     orgId: choice.orgId,
     teamId: choice.teamId,
     projectId: choice.projectId,
     projectName: choice.content.name,
+    project: choice.content,
+    generation: choice.generation,
     environment,
     secrets: opened.sort((a, b) => a.name.localeCompare(b.name)),
   };
@@ -400,6 +407,57 @@ export async function selectEnvironment(
   const choice = matches[0]!;
   const environment = findEnvironment(choice.content, { name: environmentName });
   return openEnvironment(session, choice, environment);
+}
+
+const WRITE_BATCH = 500;
+
+export async function writeSecrets(
+  session: Session,
+  selected: Selected,
+  writes: StoredSecret[],
+): Promise<void> {
+  const sealed = await Promise.all(
+    writes.map(async ({ id, ...content }) => ({
+      id,
+      environmentId: selected.environment.id,
+      sealed: await sealSecret(
+        selected.project,
+        {
+          projectId: selected.projectId,
+          generation: selected.generation,
+          environmentId: selected.environment.id,
+          secretId: id,
+        },
+        content,
+      ),
+    })),
+  );
+  const path = `/api/orgs/${selected.orgId}/teams/${selected.teamId}/projects/${selected.projectId}/secrets`;
+  for (let start = 0; start < sealed.length; start += WRITE_BATCH) {
+    await call(session.request, session.server, path, {
+      method: "POST",
+      token: session.token,
+      body: JSON.stringify({
+        generation: selected.generation,
+        secrets: sealed.slice(start, start + WRITE_BATCH),
+      }),
+    });
+  }
+}
+
+export async function deleteSecrets(
+  session: Session,
+  selected: Selected,
+  ids: string[],
+): Promise<void> {
+  const path = `/api/orgs/${selected.orgId}/teams/${selected.teamId}/projects/${selected.projectId}/secrets/delete`;
+  for (let start = 0; start < ids.length; start += WRITE_BATCH) {
+    await call(session.request, session.server, path, {
+      method: "POST",
+      token: session.token,
+      body: JSON.stringify({ ids: ids.slice(start, start + WRITE_BATCH) }),
+    });
+  }
 }
 
 const ACCESS_RETRY_DELAYS_MS = [500, 2000];

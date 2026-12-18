@@ -35,7 +35,10 @@ command.
 keeps the session unencrypted in a file only you can read instead.
 
 `7key link` lists your organizations, projects and environments and writes the
-choice to `.7key.json`. The file holds names and ids, never a secret, so commit
+choice to `.7key.json`. Move with the arrow keys (or `j`/`k`), press Enter to
+choose and Esc to cancel; in a list of more than ten, type to filter. Without a
+terminal (CI, a pipe, an agent), it stops and names the flag to pass instead:
+`--org`, `--project` or `--env`. The file holds names and ids, never a secret, so commit
 it and teammates only need `7key login`. 7key looks for it in the current
 folder and its parents.
 
@@ -64,6 +67,31 @@ the linked project and environment (or `--project` and `--env`), and
 access to. When a reference is unknown, it lists every one and writes nothing.
 With `-o`, the file is created readable only by you; pass `--force` to replace
 an existing one.
+
+## Add or change secrets
+
+```bash
+7key import .env --dry-run        # show what would change, by name only
+7key import .env                  # asks before writing; --yes skips the question
+printf %s "$TOKEN" | 7key set API_TOKEN
+7key set API_TOKEN                # in a terminal: asks for the value, hidden
+7key unset OLD_TOKEN LEGACY_URL   # asks before deleting; --yes skips the question
+```
+
+`7key import` reads a `.env` file (`NAME=value`, single or double quotes,
+`\n` `\t` `\"` `\\` escapes inside double quotes, `export ` prefixes, `#`
+comments, empty values) and compares it with the linked environment. It prints
+how many names it would add, change and leave as they are, and the names in
+each group, never a value. Names the environment has but the file lacks are
+kept, and a changed secret keeps its note and agent hosts. A duplicate or
+invalid name stops the import with its line number before anything is sent.
+
+`7key set` reads the value from standard input, so it never sits on the command
+line or in your shell history; one trailing newline is dropped. An empty value
+is refused unless you pass `--allow-empty`. Both commands encrypt on your
+machine, like the console, and take `--project`, `--env` and `--org`. A
+protected environment refuses writes until you turn protection off in the
+console.
 
 ## Name a project without linking
 

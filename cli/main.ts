@@ -3,6 +3,7 @@ import { formatDotenv } from "#core/projects.js";
 import {
   defaultContext,
   dotenvLocal,
+  importEnv,
   inject,
   link,
   listSecrets,
@@ -11,6 +12,8 @@ import {
   parseFlags,
   readSecret,
   runLocal,
+  setSecret,
+  unsetSecrets,
   whoami,
   type Context,
   type Flags,
@@ -33,6 +36,14 @@ On your computer
   inject [-i <file>] [-o <file>] [--force]
                       Fill {{ 7key:NAME }} and {{ 7key://<project>/<env>/<NAME> }}
                       in a template (stdin by default); -o writes a 0600 file
+  import <file.env> [--dry-run] [--yes]
+                      Add and update the linked secrets from a .env file;
+                      prints names only, keeps names the file does not have
+  set <NAME> [--allow-empty]
+                      Store one value read from stdin (hidden prompt in a
+                      terminal), so it stays out of the command line
+  unset <NAME…> [--yes]
+                      Delete the named secrets from the linked environment
   agent -- <command…> Let an AI agent use secrets it cannot see (7key agent --help)
   mcp                 Serve the same to an AI agent over MCP (7key mcp --help)
   whoami | logout | --version
@@ -64,7 +75,12 @@ const LOCAL: Record<string, (flags: Flags, context: Context) => Promise<number>>
   secrets: listSecrets,
   read: readSecret,
   inject,
+  import: importEnv,
+  set: setSecret,
+  unset: unsetSecrets,
 };
+
+const POSITIONAL = new Set(["read", "import", "set", "unset"]);
 
 interface Parsed {
   command: string | undefined;
@@ -121,7 +137,7 @@ export async function main(
   const local = argv[0] ? LOCAL[argv[0]] : undefined;
   const ciCommand = argv[0] === "run" || argv[0] === "dotenv";
   if (local && !(ciCommand && ciMode(argv, env))) {
-    const flags = parseFlags(argv.slice(1), { positional: argv[0] === "read" });
+    const flags = parseFlags(argv.slice(1), { positional: POSITIONAL.has(argv[0]!) });
     return local(flags, defaultContext(env, { insecureFileStore: flags.insecureFileStore }));
   }
   const { command, link, server, rest } = parseArgs(argv, env);
