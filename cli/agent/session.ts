@@ -12,6 +12,7 @@ import { unwrapForRecipient, type Identity } from "#core/identity.js";
 import { teamKeyContext, type TeamView } from "#core/org-model.js";
 import {
   openProject,
+  sealProject,
   refersTo,
   openSecretWithOrigin,
   sealSecret,
@@ -245,6 +246,7 @@ export interface ProjectChoice {
   projectId: string;
   content: ProjectContent;
   generation: number;
+  teamKey: Uint8Array<ArrayBuffer>;
 }
 
 export interface EnvironmentRef {
@@ -315,6 +317,7 @@ export async function listProjects(
         projectId: record.id,
         content: await openProject(teamKey, record.id, listed.generation, record.sealed),
         generation: listed.generation,
+        teamKey,
       });
     }
   }
@@ -380,12 +383,11 @@ export async function loadEnvironment(
   return openEnvironment(session, choice, environment);
 }
 
-export async function selectEnvironment(
+export async function selectProject(
   session: Session,
   projectName: string,
-  environmentName: string,
   orgName?: string,
-): Promise<Selected> {
+): Promise<ProjectChoice> {
   const matches: ProjectChoice[] = [];
   for (const org of (await listOrgs(session)).filter(
     (entry) => !orgName || refersTo(orgName, entry),
@@ -404,9 +406,39 @@ export async function selectEnvironment(
     const places = matches.map((entry) => `${entry.orgName} / ${entry.teamName}`).join(", ");
     throw new AgentError(`"${projectName}" is in ${places}; pass --org, or the project id`);
   }
-  const choice = matches[0]!;
+  return matches[0]!;
+}
+
+export async function selectEnvironment(
+  session: Session,
+  projectName: string,
+  environmentName: string,
+  orgName?: string,
+): Promise<Selected> {
+  const choice = await selectProject(session, projectName, orgName);
   const environment = findEnvironment(choice.content, { name: environmentName });
   return openEnvironment(session, choice, environment);
+}
+
+export async function saveProject(
+  session: Session,
+  choice: ProjectChoice,
+  content: ProjectContent,
+): Promise<void> {
+  const { orgId, teamId, projectId, generation, teamKey } = choice;
+  await call(
+    session.request,
+    session.server,
+    `/api/orgs/${orgId}/teams/${teamId}/projects/${projectId}`,
+    {
+      method: "PUT",
+      token: session.token,
+      body: JSON.stringify({
+        sealed: await sealProject(teamKey, projectId, generation, content),
+        generation,
+      }),
+    },
+  );
 }
 
 const WRITE_BATCH = 500;

@@ -62,7 +62,7 @@ stays the same when the project is renamed.
 | `7key import .env --dry-run`  | Show what a `.env` file would add or change, by name  |
 | `7key import .env`            | Add and update secrets from it (asks; `--yes` skips)  |
 | `… \| 7key set <NAME>`        | Store one value read from stdin                       |
-| `7key unset <NAME…>`              | Delete the named secrets                              |
+| `7key unset <NAME…>`          | Delete the named secrets                              |
 | `--env production`            | Use another environment of the linked project         |
 | `--project <ref> --env <ref>` | Use a project without linking the folder              |
 | `7key login --sso`            | Sign in through your organization's identity provider |
@@ -165,6 +165,7 @@ key is made on your machine; the server only gets it wrapped. With the
 `SEVENKEY_KEY` secret and the link as the `SEVENKEY_LINK` variable:
 
 ```bash
+7key env create "Webhook Production"                    # a new environment in the project
 7key ci link --repo acme/api --github-env production   # on that GitHub environment
 7key ci link --repo acme/api --branch main             # on the repository
 7key ci links                                           # repositories linked to the project
