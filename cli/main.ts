@@ -20,6 +20,7 @@ import {
 } from "./account/commands.js";
 import { ciLink, ciLinks } from "./account/ci-link.js";
 import { envCreate } from "./account/env-create.js";
+import { projectCreate } from "./account/project-create.js";
 import { AgentError } from "./agent/session.js";
 import { agentMain } from "./agent/main.js";
 import { mcpMain } from "./mcp/main.js";
@@ -50,6 +51,9 @@ On your computer
                       Delete the named secrets from the linked environment
   agent -- <command…> Let an AI agent use secrets it cannot see (7key agent --help)
   mcp                 Serve the same to an AI agent over MCP (7key mcp --help)
+  project create <name> [--org <ref>] [--team <ref>]
+                      Create a project with Development, Staging and
+                      Production environments
   env create <name> [--project <ref>]
                       Add an environment to the project
   ci link --repo <owner/repo> (--branch <name> | --github-env <name>)
@@ -159,6 +163,13 @@ export async function main(
     }
     const flags = parseFlags(argv.slice(2));
     return ci(flags, defaultContext(env, { insecureFileStore: flags.insecureFileStore }));
+  }
+  if (argv[0] === "project" && argv[1] === "create") {
+    const flags = parseFlags(argv.slice(2), { positional: true });
+    return projectCreate(
+      flags,
+      defaultContext(env, { insecureFileStore: flags.insecureFileStore }),
+    );
   }
   if (argv[0] === "env" && argv[1] === "create") {
     const flags = parseFlags(argv.slice(2), { positional: true });

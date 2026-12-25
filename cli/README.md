@@ -165,6 +165,7 @@ key is made on your machine; the server only gets it wrapped. With the
 `SEVENKEY_KEY` secret and the link as the `SEVENKEY_LINK` variable:
 
 ```bash
+7key project create "Payments API" --team core         # Development, Staging, Production
 7key env create "Webhook Production"                    # a new environment in the project
 7key ci link --repo acme/api --github-env production   # on that GitHub environment
 7key ci link --repo acme/api --branch main             # on the repository

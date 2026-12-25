@@ -34,6 +34,10 @@ version may change the API or storage format; such releases list the steps in
   the key cannot be stored the link is removed again. `--no-gh` prints the key
   once and the `gh` commands instead, only in a terminal. `7key ci links` lists
   the project's linked repositories.
+- `7key project create <name>` creates a project with Development, Staging and
+  Production in the organization and team picked with `--org` and `--team`
+  (asked in a terminal when there are several); a name the organization already
+  has is refused.
 - `7key env create <name>` adds an environment to the linked project, or to
   `--project`; a name the project already has is refused.
 - `7key link` and every other choice in the CLI now use an arrow-key picker

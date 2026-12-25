@@ -42,6 +42,7 @@ export interface Flags {
   email?: string;
   server?: string;
   org?: string;
+  team?: string;
   project?: string;
   environment?: string;
   input?: string;
@@ -142,6 +143,8 @@ export function parseFlags(argv: string[], options: { positional?: boolean } = {
       flags.server = value();
     } else if (arg === "--org") {
       flags.org = value();
+    } else if (arg === "--team") {
+      flags.team = value();
     } else if (arg === "--project") {
       flags.project = value();
     } else if (arg === "--env") {
@@ -296,7 +299,7 @@ export async function whoami(_flags: Flags, context: Context): Promise<number> {
   return 0;
 }
 
-async function pick<T>(
+export async function pick<T>(
   title: string,
   items: T[],
   label: (item: T) => string,

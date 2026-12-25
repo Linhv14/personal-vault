@@ -9,7 +9,7 @@ import {
   type SealedData,
 } from "#core/crypto.js";
 import { unwrapForRecipient, type Identity } from "#core/identity.js";
-import { teamKeyContext, type TeamView } from "#core/org-model.js";
+import { teamKeyContext, type TeamView, type WrappedKey } from "#core/org-model.js";
 import {
   openProject,
   sealProject,
@@ -284,17 +284,60 @@ export async function listOrgs(session: Session): Promise<{ id: string; name: st
   return orgs;
 }
 
+interface OrgDetail {
+  teams: TeamView[];
+  projects: Record<string, { generation: number; projects: { id: string; sealed: SealedData }[] }>;
+}
+
+function orgDetail(session: Session, orgId: string): Promise<OrgDetail> {
+  return getter(session)<OrgDetail>(`/api/orgs/${orgId}`);
+}
+
+export interface TeamChoice {
+  id: string;
+  name: string;
+  generation: number;
+  wrappedKey: WrappedKey;
+}
+
+export async function listTeams(session: Session, orgId: string): Promise<TeamChoice[]> {
+  const { teams } = await orgDetail(session, orgId);
+  return teams.flatMap(({ id, name, generation, wrappedKey }) =>
+    wrappedKey ? [{ id, name, generation, wrappedKey }] : [],
+  );
+}
+
+export async function createProject(
+  session: Session,
+  orgId: string,
+  team: TeamChoice,
+  content: ProjectContent,
+): Promise<string> {
+  const teamKey = new Uint8Array(
+    await unwrapForRecipient(
+      session.identity,
+      team.wrappedKey,
+      teamKeyContext(team.id, team.generation),
+    ),
+  );
+  const projectId = crypto.randomUUID();
+  await call(session.request, session.server, `/api/orgs/${orgId}/teams/${team.id}/projects`, {
+    method: "POST",
+    token: session.token,
+    body: JSON.stringify({
+      id: projectId,
+      sealed: await sealProject(teamKey, projectId, team.generation, content),
+      generation: team.generation,
+    }),
+  });
+  return projectId;
+}
+
 export async function listProjects(
   session: Session,
   org: { id: string; name: string },
 ): Promise<ProjectChoice[]> {
-  const detail = await getter(session)<{
-    teams: TeamView[];
-    projects: Record<
-      string,
-      { generation: number; projects: { id: string; sealed: SealedData }[] }
-    >;
-  }>(`/api/orgs/${org.id}`);
+  const detail = await orgDetail(session, org.id);
   const choices: ProjectChoice[] = [];
   for (const team of detail.teams) {
     const listed = detail.projects[team.id];
