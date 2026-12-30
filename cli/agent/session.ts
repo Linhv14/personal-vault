@@ -8,7 +8,7 @@ import {
   type KdfParams,
   type SealedData,
 } from "#core/crypto.js";
-import { unwrapForRecipient, type Identity } from "#core/identity.js";
+import { randomKey, unwrapForRecipient, wrapForRecipient, type Identity } from "#core/identity.js";
 import { teamKeyContext, type TeamView, type WrappedKey } from "#core/org-model.js";
 import {
   openProject,
@@ -245,6 +245,7 @@ export interface ProjectChoice {
   teamName: string;
   projectId: string;
   content: ProjectContent;
+  secretCount: number;
   generation: number;
   teamKey: Uint8Array<ArrayBuffer>;
 }
@@ -286,7 +287,10 @@ export async function listOrgs(session: Session): Promise<{ id: string; name: st
 
 interface OrgDetail {
   teams: TeamView[];
-  projects: Record<string, { generation: number; projects: { id: string; sealed: SealedData }[] }>;
+  projects: Record<
+    string,
+    { generation: number; projects: { id: string; sealed: SealedData; secretCount: number }[] }
+  >;
 }
 
 function orgDetail(session: Session, orgId: string): Promise<OrgDetail> {
@@ -304,6 +308,38 @@ export async function listTeams(session: Session, orgId: string): Promise<TeamCh
   const { teams } = await orgDetail(session, orgId);
   return teams.flatMap(({ id, name, generation, wrappedKey }) =>
     wrappedKey ? [{ id, name, generation, wrappedKey }] : [],
+  );
+}
+
+export async function listTeamNames(
+  session: Session,
+  orgId: string,
+): Promise<{ id: string; name: string; joined: boolean }[]> {
+  const { teams } = await orgDetail(session, orgId);
+  return teams.map(({ id, name, wrappedKey }) => ({ id, name, joined: wrappedKey !== null }));
+}
+
+export async function createTeam(session: Session, orgId: string, name: string): Promise<void> {
+  const id = crypto.randomUUID();
+  const wrappedKey = await wrapForRecipient(
+    session.identity.publicKey,
+    randomKey(),
+    teamKeyContext(id, 0),
+  );
+  await call(session.request, session.server, `/api/orgs/${orgId}/teams`, {
+    method: "POST",
+    token: session.token,
+    body: JSON.stringify({ id, name, wrappedKey }),
+  });
+}
+
+export async function deleteProject(session: Session, choice: ProjectChoice): Promise<void> {
+  const { orgId, teamId, projectId } = choice;
+  await call(
+    session.request,
+    session.server,
+    `/api/orgs/${orgId}/teams/${teamId}/projects/${projectId}`,
+    { method: "DELETE", token: session.token },
   );
 }
 
@@ -359,6 +395,7 @@ export async function listProjects(
         teamName: team.name,
         projectId: record.id,
         content: await openProject(teamKey, record.id, listed.generation, record.sealed),
+        secretCount: record.secretCount,
         generation: listed.generation,
         teamKey,
       });

@@ -60,7 +60,8 @@ With `--no-gh`, or without `gh`, it prints the link, the key once and the two
 `gh` commands to run yourself. It shows the key only in a terminal, and refuses
 before linking anything otherwise.
 
-`7key ci links` lists the repositories linked to the project. In the workflow,
+`7key ci links` lists the repositories linked to the project, and
+`7key ci unlink --repo acme/api --branch main` removes one. In the workflow,
 use `link: ${{ vars.SEVENKEY_LINK }}`.
 
 ## Add the step

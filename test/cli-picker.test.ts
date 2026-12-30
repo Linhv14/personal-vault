@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  choose,
   startPicker,
   stepPicker,
   visibleOptions,
@@ -59,6 +60,12 @@ describe("CLI picker", () => {
     expect("state" in typed && typed.state.filter).toBe("j");
     const widened = press(long, ...letters("t-11"), { name: "backspace" });
     expect("state" in widened && visibleOptions(widened.state)).toEqual([1, 10, 11]);
+  });
+
+  it("names the flag and every option when there is no terminal", async () => {
+    await expect(choose("Team", ["Core  [core]", "Ops  [ops]"], "--team")).rejects.toThrow(
+      /--team <ref>\n {2}Core {2}\[core\]\n {2}Ops {2}\[ops\]$/,
+    );
   });
 
   it("does nothing on Enter when no option matches", () => {

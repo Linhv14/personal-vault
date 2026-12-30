@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { ciLink, ciLinks } from "../cli/account/ci-link.js";
+import { ciLink, ciLinks, ciUnlink } from "../cli/account/ci-link.js";
 import type { Context, Flags } from "../cli/account/commands.js";
 import { saveLogin, type Keyring } from "../cli/account/credentials.js";
 import type { ProcessResult } from "../cli/account/process.js";
@@ -288,6 +288,21 @@ describe("7key ci link against a fake server", () => {
     );
     await refusal(ciLink(flags({}), server.context()));
     expect(server.gh).toEqual([]);
+  });
+
+  it("unlinks the one matching link", async () => {
+    const server = await fakeServer();
+    await ciLink(flags({ branch: "main" }), server.context());
+    await ciLink(flags({ githubEnvironment: "production" }), server.context());
+    const ambiguous = await refusal(ciUnlink(flags({}), server.context()));
+    expect(ambiguous.message).toContain("2 links");
+    await refusal(ciUnlink(flags({ repo: "acme/other" }), server.context()));
+    await refusal(ciUnlink(flags({ environment: "staging" }), server.context()));
+    const declined = server.context({ confirm: async () => false });
+    expect(await ciUnlink(flags({ branch: "main", yes: false }), declined)).toBe(1);
+    expect(server.deleted).toEqual([]);
+    expect(await ciUnlink(flags({ branch: "main" }), server.context())).toBe(0);
+    expect(server.deleted).toEqual([server.posted[0]!.id]);
   });
 
   it("lists the project's links", async () => {

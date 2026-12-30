@@ -38,11 +38,18 @@ version may change the API or storage format; such releases list the steps in
   Production in the organization and team picked with `--org` and `--team`
   (asked in a terminal when there are several); a name the organization already
   has is refused.
+- `7key team create <name>` creates a team with you as its only member, and
+  `7key team list` lists the teams of your organizations. `7key project list`
+  shows each project's team, environments and secret count, and
+  `7key project delete <ref>` deletes one after naming its team and secret count;
+  `--yes` alone only deletes a project without secrets, `--force` lifts that.
+  `7key ci unlink --repo <owner/repo>` stops a repository from reading the
+  environment.
 - `7key env create <name>` adds an environment to the linked project, or to
   `--project`; a name the project already has is refused.
 - `7key link` and every other choice in the CLI now use an arrow-key picker
   (`j`/`k` too, type to filter in long lists, Esc cancels). Without a terminal
-  it names the flag to pass instead of waiting for an answer.
+  it names the flag to pass and the choices instead of waiting for an answer.
 
 ### Fixed
 

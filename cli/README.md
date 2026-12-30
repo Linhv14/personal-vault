@@ -165,16 +165,25 @@ key is made on your machine; the server only gets it wrapped. With the
 `SEVENKEY_KEY` secret and the link as the `SEVENKEY_LINK` variable:
 
 ```bash
+7key team create "Core"                                 # a team with you as its only member
+7key team list                                          # teams of your organizations
+7key project list                                       # projects, environments, secret counts
 7key project create "Payments API" --team core         # Development, Staging, Production
 7key env create "Webhook Production"                    # a new environment in the project
 7key ci link --repo acme/api --github-env production   # on that GitHub environment
 7key ci link --repo acme/api --branch main             # on the repository
 7key ci links                                           # repositories linked to the project
+7key ci unlink --repo acme/api --branch main            # stop that repository from reading
+7key project delete payments-api                        # for good, after asking
 ```
 
 It uses the linked project and environment, or `--project` and `--env`; it asks
 before linking (`--yes` skips). With `--no-gh`, or without `gh`, it prints the
 key once and the two `gh` commands, and only in a terminal.
+
+`project delete` names the team and the number of secrets before it asks. In a
+script, `--yes` deletes only a project without secrets; add `--force` for one
+that has them.
 
 In GitHub Actions, the [7key Action](https://github.com/Linhv14/7key-action)
 is the simplest. The CLI does the same from any shell, authenticated by GitHub

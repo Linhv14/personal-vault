@@ -18,9 +18,12 @@ import {
   type Context,
   type Flags,
 } from "./account/commands.js";
-import { ciLink, ciLinks } from "./account/ci-link.js";
+import { ciLink, ciLinks, ciUnlink } from "./account/ci-link.js";
 import { envCreate } from "./account/env-create.js";
 import { projectCreate } from "./account/project-create.js";
+import { projectDelete } from "./account/project-delete.js";
+import { projectList } from "./account/project-list.js";
+import { teamCreate, teamList } from "./account/team.js";
 import { AgentError } from "./agent/session.js";
 import { agentMain } from "./agent/main.js";
 import { mcpMain } from "./mcp/main.js";
@@ -51,9 +54,18 @@ On your computer
                       Delete the named secrets from the linked environment
   agent -- <command…> Let an AI agent use secrets it cannot see (7key agent --help)
   mcp                 Serve the same to an AI agent over MCP (7key mcp --help)
+  team create <name> [--org <ref>]
+                      Create a team, with you as its only member
+  team list [--org <ref>]
+                      List the teams of your organizations
+  project list [--org <ref>]
+                      List your projects with their team and environments
   project create <name> [--org <ref>] [--team <ref>]
                       Create a project with Development, Staging and
                       Production environments
+  project delete <ref> [--org <ref>] [--yes [--force]]
+                      Delete a project for good; --yes alone only deletes
+                      one without secrets
   env create <name> [--project <ref>]
                       Add an environment to the project
   ci link --repo <owner/repo> (--branch <name> | --github-env <name>)
@@ -63,6 +75,8 @@ On your computer
                       the link as the SEVENKEY_LINK variable (on the GitHub
                       environment with --github-env, else on the repository)
   ci links            List the repositories linked to the project
+  ci unlink --repo <owner/repo> [--branch <name> | --github-env <name>] [--yes]
+                      Stop a repository from reading the environment
   whoami | logout | --version
   login --insecure-file-store
                       Without a system keyring, keep the session in a plain
@@ -82,7 +96,9 @@ Options
   --server <url>      7key server (or SEVENKEY_SERVER, default ${DEFAULT_SERVER})
 `;
 
-const LOCAL: Record<string, (flags: Flags, context: Context) => Promise<number>> = {
+type Command = (flags: Flags, context: Context) => Promise<number>;
+
+const LOCAL: Record<string, Command> = {
   login,
   logout,
   whoami,
@@ -99,9 +115,14 @@ const LOCAL: Record<string, (flags: Flags, context: Context) => Promise<number>>
 
 const POSITIONAL = new Set(["read", "import", "set", "unset"]);
 
-const CI: Record<string, (flags: Flags, context: Context) => Promise<number>> = {
-  link: ciLink,
-  links: ciLinks,
+const GROUPS: Record<string, { positional: boolean; commands: Record<string, Command> }> = {
+  ci: { positional: false, commands: { link: ciLink, links: ciLinks, unlink: ciUnlink } },
+  team: { positional: true, commands: { create: teamCreate, list: teamList } },
+  project: {
+    positional: true,
+    commands: { create: projectCreate, list: projectList, delete: projectDelete },
+  },
+  env: { positional: true, commands: { create: envCreate } },
 };
 
 interface Parsed {
@@ -156,24 +177,15 @@ export async function main(
   if (argv[0] === "mcp") {
     return mcpMain(argv.slice(1), env);
   }
-  if (argv[0] === "ci") {
-    const ci = argv[1] ? CI[argv[1]] : undefined;
-    if (!ci) {
-      throw new AgentError("Usage: 7key ci link --repo <owner/repo> …, or 7key ci links");
+  const group = argv[0] ? GROUPS[argv[0]] : undefined;
+  if (group && (argv[0] !== "env" || argv[1] === "create")) {
+    const command = argv[1] ? group.commands[argv[1]] : undefined;
+    if (!command) {
+      const names = Object.keys(group.commands).join(" | ");
+      throw new AgentError(`Usage: 7key ${argv[0]} <${names}>. See: 7key --help`);
     }
-    const flags = parseFlags(argv.slice(2));
-    return ci(flags, defaultContext(env, { insecureFileStore: flags.insecureFileStore }));
-  }
-  if (argv[0] === "project" && argv[1] === "create") {
-    const flags = parseFlags(argv.slice(2), { positional: true });
-    return projectCreate(
-      flags,
-      defaultContext(env, { insecureFileStore: flags.insecureFileStore }),
-    );
-  }
-  if (argv[0] === "env" && argv[1] === "create") {
-    const flags = parseFlags(argv.slice(2), { positional: true });
-    return envCreate(flags, defaultContext(env, { insecureFileStore: flags.insecureFileStore }));
+    const flags = parseFlags(argv.slice(2), { positional: group.positional });
+    return command(flags, defaultContext(env, { insecureFileStore: flags.insecureFileStore }));
   }
   const local = argv[0] ? LOCAL[argv[0]] : undefined;
   const ciCommand = argv[0] === "run" || argv[0] === "dotenv";

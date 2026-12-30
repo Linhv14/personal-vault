@@ -299,6 +299,25 @@ export async function whoami(_flags: Flags, context: Context): Promise<number> {
   return 0;
 }
 
+export const counted = (count: number, noun: string) =>
+  `${count} ${count === 1 ? noun : `${noun}s`}`;
+
+export async function selectOrgs(
+  session: Session,
+  wanted: string | undefined,
+): Promise<{ id: string; name: string }[]> {
+  const orgs = await listOrgs(session);
+  if (!wanted) {
+    return orgs;
+  }
+  const found = orgs.filter((entry) => refersTo(wanted, entry));
+  if (found.length === 0) {
+    const names = orgs.map((entry) => handleOf(entry.name)).join(", ");
+    throw new AgentError(`No organization "${wanted}" (${names})`);
+  }
+  return found;
+}
+
 export async function pick<T>(
   title: string,
   items: T[],

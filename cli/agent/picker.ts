@@ -102,7 +102,7 @@ export async function choose(title: string, options: string[], flag: string): Pr
   const input = process.stdin;
   if (!input.isTTY) {
     throw new AgentError(
-      `${title}: ${options.length} to choose from and no terminal to ask in; pass ${flag} <ref>`,
+      `${title}: ${options.length} to choose from and no terminal to ask in; pass ${flag} <ref>\n${options.map((option) => `  ${option}`).join("\n")}`,
     );
   }
   let state = startPicker(options);

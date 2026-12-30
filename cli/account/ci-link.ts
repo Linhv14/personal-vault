@@ -118,6 +118,16 @@ async function createLink(
   return { id, reference: linkReference(selected.orgId, id), repoKey: encodeRepoKey(repo) };
 }
 
+async function fetchLinks(session: Session, selected: Selected): Promise<RepoLink[]> {
+  const { links } = await call<{ links: RepoLink[] }>(
+    session.request,
+    session.server,
+    linksPath(selected),
+    { token: session.token },
+  );
+  return links;
+}
+
 async function removeLink(session: Session, selected: Selected, id: string): Promise<void> {
   await call(session.request, session.server, `${linksPath(selected)}/${id}`, {
     method: "DELETE",
@@ -192,15 +202,48 @@ export async function ciLink(flags: Flags, context: Context): Promise<number> {
   return 0;
 }
 
+const UNLINK_USAGE =
+  "Usage: 7key ci unlink --repo <owner/repo> [--branch <name> | --github-env <name>] [--project <ref> --env <ref>] [--yes]";
+
+export async function ciUnlink(flags: Flags, context: Context): Promise<number> {
+  const repository = parseRepository(flags.repo);
+  if (repository === null) {
+    throw new AgentError(`Pass --repo owner/repo or a GitHub URL\n${UNLINK_USAGE}`);
+  }
+  const session = requireSession(context);
+  const selected = await resolveSelection(flags, context, session);
+  const where = `${selected.projectName} / ${selected.environment.name}`;
+  const found = (await fetchLinks(session, selected)).filter(
+    (link) =>
+      link.repository.toLowerCase() === repository.toLowerCase() &&
+      link.environmentId === selected.environment.id &&
+      (flags.branch === undefined || link.branch === flags.branch) &&
+      (flags.githubEnvironment === undefined || link.githubEnvironment === flags.githubEnvironment),
+  );
+  const [link, ...others] = found;
+  if (!link) {
+    throw new AgentError(`${repository} is not linked to ${where}. See: 7key ci links`);
+  }
+  if (others.length > 0) {
+    throw new AgentError(
+      `${repository} has ${found.length} links to ${where} (${found.map(allowed).join(", ")}); pass --branch or --github-env`,
+    );
+  }
+  const question = `Unlink ${repository} (${allowed(link)}) from ${where}? Its workflows lose access at once. [y/N] `;
+  if (!flags.yes && !(await (context.confirm ?? confirm)(question))) {
+    context.log("Nothing unlinked. Pass --yes to unlink without asking.");
+    return 1;
+  }
+  await removeLink(session, selected, link.id);
+  context.log(`7key: unlinked ${repository} (${allowed(link)}) from ${where}`);
+  context.log("SEVENKEY_KEY and SEVENKEY_LINK are still stored in GitHub, but open nothing now.");
+  return 0;
+}
+
 export async function ciLinks(flags: Flags, context: Context): Promise<number> {
   const session = requireSession(context);
   const selected = await resolveSelection(flags, context, session);
-  const { links } = await call<{ links: RepoLink[] }>(
-    session.request,
-    session.server,
-    linksPath(selected),
-    { token: session.token },
-  );
+  const links = await fetchLinks(session, selected);
   if (links.length === 0) {
     context.log(`No repository is linked to ${selected.projectName}.`);
     return 0;
