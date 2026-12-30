@@ -217,6 +217,9 @@ export const en = {
   "orgs.leave": "Leave",
   "orgs.leave_confirm": "Leave {name}? You lose access to its teams.",
   "orgs.left": "You left the organization",
+  "orgs.delete": "Delete organization",
+  "orgs.delete_confirm": "Delete {name}? This cannot be undone.",
+  "orgs.deleted": "Organization deleted",
   "orgs.members": "Members",
   "orgs.fingerprint_hint":
     "Before adding someone to a team, compare their key with what they see on their own screen.",
@@ -403,6 +406,8 @@ export const en = {
   "console.current": "Current",
   "console.leave_text":
     "You lose access to this organization's teams and projects. An admin has to invite you again to come back.",
+  "console.delete_org_text":
+    "Deletes the organization, its settings, pending invitations and activity log for good.",
   "console.transfer_text": "Transfer ownership of this organization to {email}.",
   "console.transfer_they":
     "{email} becomes the owner: they can change roles, set email domains and transfer ownership.",
@@ -646,6 +651,8 @@ export const en = {
   "error.server.read_only":
     "7key is moving to a new home and accepts no changes for a few minutes. Your data is safe; try again shortly.",
   "error.orgs.seat_limit": "This organization has {limit} seats, pending invitations included.",
+  "error.orgs.not_empty":
+    "Delete this organization's teams and remove its other members before deleting it.",
   "error.orgs.team_limit": "This organization allows up to {limit} teams.",
   "error.orgs.stale_team_key": "The team changed meanwhile. Try again.",
   "error.orgs.team_changed": "The team changed meanwhile. Try again.",

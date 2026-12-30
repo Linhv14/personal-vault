@@ -1,16 +1,26 @@
 import { useState } from "preact/hooks";
 import { formText } from "#ui/form-data.js";
-import { createOrg, isOrgAdmin, planLimits, removeMember } from "#ext/lib/orgs.js";
+import { createOrg, deleteOrg, isOrgAdmin, planLimits, removeMember } from "#ext/lib/orgs.js";
+import { requireAuthKey } from "#ext/lib/reauth.js";
 import { Fingerprint } from "#ext/ui/components/Fingerprint.js";
 import { useT } from "#ext/ui/i18n.js";
-import { Badge, Dialog, Field, PageHeader, PanelHead, RoleBadge, Usage } from "../components.js";
+import {
+  Badge,
+  Dialog,
+  Field,
+  MasterPasswordField,
+  PageHeader,
+  PanelHead,
+  RoleBadge,
+  Usage,
+} from "../components.js";
 import { useConsole } from "../data.js";
 import { ROLE_LABEL } from "../labels.js";
 import { href, navigate } from "../router.js";
 import { SsoLinkPanel, SsoSettingsPanel } from "#ext/commercial.js";
 import { DomainsPanel } from "./DomainsPanel.js";
 
-type Modal = "create" | "leave" | null;
+type Modal = "create" | "leave" | "delete" | null;
 
 export function SettingsPage() {
   const t = useT();
@@ -18,6 +28,7 @@ export function SettingsPage() {
   const [modal, setModal] = useState<Modal>(null);
   const { org, members, invites, teams } = detail;
   const limits = planLimits(org.plan);
+  const deletable = teams.length === 0 && members.length === 1;
 
   return (
     <>
@@ -101,6 +112,25 @@ export function SettingsPage() {
         </section>
       )}
 
+      {org.role === "owner" && (
+        <section className="panel danger-zone">
+          <PanelHead
+            title={t("orgs.delete")}
+            text={t(deletable ? "console.delete_org_text" : "error.orgs.not_empty")}
+            action={
+              <button
+                type="button"
+                className="btn danger"
+                disabled={!deletable}
+                onClick={() => setModal("delete")}
+              >
+                {t("orgs.delete")}
+              </button>
+            }
+          />
+        </section>
+      )}
+
       {modal === "create" && (
         <Dialog
           title={t("orgs.create_title")}
@@ -118,6 +148,26 @@ export function SettingsPage() {
           <Field label={t("orgs.name")}>
             <input name="name" maxLength={80} required autoFocus />
           </Field>
+        </Dialog>
+      )}
+      {modal === "delete" && (
+        <Dialog
+          title={t("orgs.delete")}
+          description={t("orgs.delete_confirm", { name: org.name })}
+          highlight={[org.name]}
+          submitLabel={t("orgs.delete")}
+          danger
+          onClose={() => setModal(null)}
+          onSubmit={(form) => {
+            const password = formText(new FormData(form), "password");
+            void run(async () => {
+              await deleteOrg(org.id, await requireAuthKey(password));
+              setModal(null);
+              location.hash = "";
+            }, "orgs.deleted");
+          }}
+        >
+          <MasterPasswordField />
         </Dialog>
       )}
       {modal === "leave" && me && (

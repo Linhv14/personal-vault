@@ -70,6 +70,17 @@ export class OrgDirectory {
     ]);
   }
 
+  async deleteWithoutOtherMembers(orgId: string, owner: string): Promise<boolean> {
+    const result = await this.db
+      .prepare(
+        `DELETE FROM orgs WHERE id = ?1
+           AND NOT EXISTS (SELECT 1 FROM org_members WHERE org_id = ?1 AND account_id != ?2)`,
+      )
+      .bind(orgId, owner)
+      .run();
+    return result.meta.changes > 0;
+  }
+
   async org(
     orgId: string,
   ): Promise<{ id: string; name: string; plan: string; allowedDomains: string[] } | null> {

@@ -9,7 +9,7 @@ import {
   type SealedData,
 } from "#core/crypto.js";
 import { randomKey, unwrapForRecipient, wrapForRecipient, type Identity } from "#core/identity.js";
-import { teamKeyContext, type TeamView, type WrappedKey } from "#core/org-model.js";
+import { teamKeyContext, type OrgRole, type TeamView, type WrappedKey } from "#core/org-model.js";
 import {
   openProject,
   sealProject,
@@ -106,6 +106,19 @@ export async function call<T>(
   return body;
 }
 
+async function masterKeyOf(
+  request: typeof fetch,
+  origin: string,
+  email: string,
+  password: string,
+): Promise<Bytes> {
+  const { kdf } = await call<{ kdf: KdfParams }>(request, origin, "/api/auth/prelogin", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+  return deriveMasterKey(email, password, kdf);
+}
+
 export async function signIn(
   server: string,
   email: string,
@@ -114,11 +127,7 @@ export async function signIn(
   askCode?: (question: string) => Promise<string>,
 ): Promise<Session> {
   const origin = new URL(server).origin;
-  const { kdf } = await call<{ kdf: KdfParams }>(request, origin, "/api/auth/prelogin", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
-  const masterKey = await deriveMasterKey(email, password, kdf);
+  const masterKey = await masterKeyOf(request, origin, email, password);
   const authKey = toBase64(await deriveAuthKey(masterKey));
   let login = await call<LoginAnswer>(request, origin, "/api/auth/login", {
     method: "POST",
@@ -280,9 +289,29 @@ function getter(session: Session) {
     call<T>(session.request, session.server, path, { token: session.token });
 }
 
-export async function listOrgs(session: Session): Promise<{ id: string; name: string }[]> {
-  const { orgs } = await getter(session)<{ orgs: { id: string; name: string }[] }>("/api/orgs");
+export interface OrgChoice {
+  id: string;
+  name: string;
+  role: OrgRole;
+}
+
+export async function listOrgs(session: Session): Promise<OrgChoice[]> {
+  const { orgs } = await getter(session)<{ orgs: OrgChoice[] }>("/api/orgs");
   return orgs;
+}
+
+export async function deleteOrg(
+  session: Session,
+  orgId: string,
+  owner: { email: string; password: string },
+): Promise<void> {
+  const { request, server, token } = session;
+  const masterKey = await masterKeyOf(request, server, owner.email, owner.password);
+  await call(request, server, `/api/orgs/${orgId}/delete`, {
+    method: "POST",
+    token,
+    body: JSON.stringify({ authKey: toBase64(await deriveAuthKey(masterKey)) }),
+  });
 }
 
 interface OrgDetail {

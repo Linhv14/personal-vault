@@ -110,9 +110,10 @@ console.
 In the console, a project's **More** menu has **Copy CLI command** and **Copy
 project ID**. When two projects share a handle, 7key asks for `--org` or the id.
 
-## Manage teams and projects
+## Manage organizations, teams and projects
 
 ```bash
+7key org list
 7key team create "Core" --org acme
 7key project create "Payments API" --org acme --team core
 7key team list
@@ -124,6 +125,10 @@ Only organization admins can create teams and delete projects. Deleting removes
 the project's secrets and repository links for good, so it names the team and
 the number of secrets and asks first. `--yes` skips the question only for a
 project without secrets; add `--force` for one that has them.
+
+`7key org delete <ref>` deletes an organization you own, once it has no teams and
+no other members. It always asks for your master password in the terminal, so a
+script or an AI agent cannot do it with the stored session.
 
 ## AI agents
 

@@ -62,6 +62,7 @@ export type ApiErrorCode =
   | "orgs.single_org"
   | "orgs.transfer_needs_admin"
   | "orgs.transfer_needs_key"
+  | "orgs.not_empty"
   | "orgs.team_limit"
   | "orgs.stale_team_key"
   | "orgs.team_changed"
@@ -176,6 +177,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   "orgs.single_org": "An organization policy does not allow you to belong to another organization",
   "orgs.transfer_needs_admin": "Ownership can only go to an admin; make them an admin first",
   "orgs.transfer_needs_key": "That member has not finished setting up their account yet",
+  "orgs.not_empty": "Delete the organization's teams and remove its other members first",
   "orgs.team_limit": "This plan allows no more teams",
   "orgs.stale_team_key": "The team key changed; reload and try again",
   "orgs.team_changed": "The team's members changed; reload and try again",

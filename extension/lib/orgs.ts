@@ -219,6 +219,10 @@ export async function transferOwnership(
   });
 }
 
+export async function deleteOrg(orgId: string, authKey: string): Promise<void> {
+  await request(`/api/orgs/${orgId}/delete`, { method: "POST", body: json({ authKey }) });
+}
+
 export async function removeTeamMember(
   orgId: string,
   teamId: string,

@@ -16,6 +16,7 @@ import {
   signIn,
   signOut,
   writeSecrets,
+  type OrgChoice,
   type Selected,
   type Session,
   type StoredSecret,
@@ -30,6 +31,7 @@ import {
   INSECURE_FILE_STORE_FLAG,
   systemKeyring,
   type Keyring,
+  type StoredLogin,
 } from "./credentials.js";
 import { findLink, LINK_FILE, writeLink } from "./link.js";
 import { forgetDeadHold, heldLoginMessage, loginHold } from "./login-hold.js";
@@ -190,12 +192,16 @@ export function currentSession(context: Context): Session | null {
 }
 
 export function requireSession(context: Context): Session {
+  return sessionOf(requireLogin(context), context.request);
+}
+
+export function requireLogin(context: Context): StoredLogin {
   if (context.env.SEVENKEY_AGENT === "1") {
     throw new AgentError("7key does not hand out secrets inside 7key agent");
   }
-  const session = currentSession(context);
-  if (session) {
-    return session;
+  const login = loadLogin(context.keyring);
+  if (login) {
+    return login;
   }
   const hold = loginHold(context.env);
   if (hold) {
@@ -305,7 +311,7 @@ export const counted = (count: number, noun: string) =>
 export async function selectOrgs(
   session: Session,
   wanted: string | undefined,
-): Promise<{ id: string; name: string }[]> {
+): Promise<OrgChoice[]> {
   const orgs = await listOrgs(session);
   if (!wanted) {
     return orgs;

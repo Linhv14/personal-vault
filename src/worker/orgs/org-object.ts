@@ -5,6 +5,7 @@ import { dumpStore, restoreStore, type StoreDump } from "../migration.js";
 import type { StoreEnv } from "../store-env.js";
 import { AuditLog } from "./audit.js";
 import { confirmedAdmin, type OrgContext } from "./context.js";
+import * as deletion from "./deletion.js";
 import { ItemTables } from "./item-tables.js";
 import * as items from "./items.js";
 import { LinkTables } from "./link-tables.js";
@@ -177,6 +178,14 @@ export class OrgStore extends DurableObject<StoreEnv> {
     }
     const events = this.org.audit.page(before);
     return ok({ events, verified: await this.org.audit.verify(events) });
+  }
+
+  checkDeletable(...args: Args<typeof deletion.checkDeletable>) {
+    return deletion.checkDeletable(this.org, ...args);
+  }
+
+  erase(): Promise<void> {
+    return deletion.erase(this.org);
   }
 
   async exportState(): Promise<StoreDump> {

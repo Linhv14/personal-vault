@@ -219,6 +219,9 @@ export const vi: Catalogue = {
   "orgs.leave": "Rời tổ chức",
   "orgs.leave_confirm": "Rời {name}? Bạn sẽ không vào được các nhóm trong đó nữa.",
   "orgs.left": "Bạn đã rời tổ chức",
+  "orgs.delete": "Xoá tổ chức",
+  "orgs.delete_confirm": "Xoá {name}? Không thể hoàn tác.",
+  "orgs.deleted": "Đã xoá tổ chức",
   "orgs.members": "Thành viên",
   "orgs.fingerprint_hint":
     "Trước khi thêm ai vào nhóm, hãy so dấu vân tay khoá của họ với dấu vân tay hiện trên máy chính họ.",
@@ -400,6 +403,7 @@ export const vi: Catalogue = {
   "console.current": "Đang xem",
   "console.leave_text":
     "Bạn sẽ mất quyền vào nhóm và dự án của tổ chức này. Muốn quay lại thì phải được admin mời lại.",
+  "console.delete_org_text": "Xoá hẳn tổ chức cùng cài đặt, lời mời đang chờ và nhật ký hoạt động.",
   "console.transfer_text": "Chuyển quyền sở hữu tổ chức này cho {email}.",
   "console.transfer_they":
     "{email} sẽ thành chủ sở hữu: được đổi vai trò, đặt domain email và chuyển quyền sở hữu.",
@@ -645,6 +649,7 @@ export const vi: Catalogue = {
   "error.server.read_only":
     "7key đang chuyển sang hạ tầng mới nên tạm thời không nhận thay đổi trong vài phút. Dữ liệu vẫn an toàn. Vui lòng thử lại sau.",
   "error.orgs.seat_limit": "Tổ chức này có {limit} chỗ, tính cả lời mời đang chờ.",
+  "error.orgs.not_empty": "Hãy xoá hết nhóm và gỡ các thành viên khác trước khi xoá tổ chức này.",
   "error.orgs.team_limit": "Tổ chức này chỉ có tối đa {limit} nhóm.",
   "error.orgs.stale_team_key": "Nhóm vừa có thay đổi. Vui lòng thử lại.",
   "error.orgs.team_changed": "Nhóm vừa có thay đổi. Vui lòng thử lại.",

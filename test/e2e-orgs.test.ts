@@ -516,6 +516,41 @@ describe.skipIf(!enabled)("organizations and teams against Worker + D1 + Durable
     });
   });
 
+  it("lets an owner delete an organization once it is empty", async () => {
+    const created = await api("/api/orgs", {
+      method: "POST",
+      token: outsider.token,
+      body: JSON.stringify({ name: "Trial" }),
+    });
+    const trial = `/api/orgs/${created.body.id}`;
+    const remove = () =>
+      api(`${trial}/delete`, {
+        method: "POST",
+        token: outsider.token,
+        body: JSON.stringify({ authKey: outsider.authKey }),
+      });
+    const trialTeam = crypto.randomUUID();
+    const team = await api(`${trial}/teams`, {
+      method: "POST",
+      token: outsider.token,
+      body: JSON.stringify({
+        id: trialTeam,
+        name: "Core",
+        wrappedKey: await wrapForRecipient(
+          outsider.identity.publicKey,
+          randomKey(),
+          teamContext(trialTeam),
+        ),
+      }),
+    });
+    expect(team.status).toBe(201);
+    expect((await remove()).body.code).toBe("orgs.not_empty");
+    await api(`${trial}/teams/${trialTeam}`, { method: "DELETE", token: outsider.token });
+    expect((await remove()).status).toBe(200);
+    expect((await api(trial, { token: outsider.token })).status).toBe(404);
+    expect((await api("/api/orgs", { token: outsider.token })).body.orgs).toEqual([]);
+  });
+
   it("lets the extension send every method the organization API uses", async () => {
     const response = await fetch(`${BASE}/api/orgs/${orgId}/members/${admin.accountId}`, {
       method: "OPTIONS",

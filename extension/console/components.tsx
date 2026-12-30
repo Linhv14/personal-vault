@@ -6,7 +6,7 @@ import { Badge } from "../ui/components/ConsoleKit.js";
 import { Fingerprint } from "../ui/components/Fingerprint.js";
 import { Icon } from "../ui/components/Icon.js";
 import { useT } from "../ui/i18n.js";
-import { dismissToast, pending$, toasts$, type ToastKind } from "../ui/store/feedback.js";
+import { dismissToast, failure$, pending$, toasts$, type ToastKind } from "../ui/store/feedback.js";
 import { ConsoleContext, refreshing$ } from "./data.js";
 import { href as routeHref, location$ } from "./router.js";
 import { ROLE_LABEL } from "./labels.js";
@@ -168,6 +168,22 @@ export function Field({
       {children}
       {hint && <span className="field-hint">{hint}</span>}
     </label>
+  );
+}
+
+export function MasterPasswordField() {
+  const t = useT();
+  return (
+    <Field label={t("console.confirm_password")}>
+      <input
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+        autoFocus
+        onInput={() => (failure$.value = null)}
+      />
+    </Field>
   );
 }
 

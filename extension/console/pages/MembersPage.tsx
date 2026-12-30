@@ -14,23 +14,22 @@ import {
 } from "#ext/lib/orgs.js";
 import { Icon } from "#ext/ui/components/Icon.js";
 import { IconButton } from "#ext/ui/components/IconButton.js";
-import { ApiError } from "#ext/lib/api.js";
-import { currentAuthKey } from "#ext/lib/reauth.js";
+import { requireAuthKey } from "#ext/lib/reauth.js";
 import { localeSignal, useT } from "#ext/ui/i18n.js";
 import {
   ActionButton,
   Avatar,
   Badge,
   Dialog,
-  Field,
   KeyCheck,
+  MasterPasswordField,
   RoleBadge,
   PageHeader,
   SearchInput,
   Usage,
   When,
 } from "../components.js";
-import { failure$, pending$, toast, useConsole } from "../data.js";
+import { pending$, toast, useConsole } from "../data.js";
 import { InviteDialog } from "./InviteDialog.js";
 
 type Modal =
@@ -363,10 +362,7 @@ export function MembersPage() {
             const password = formText(new FormData(form), "password");
             void run(
               async () => {
-                const authKey = await currentAuthKey(password);
-                if (!authKey) {
-                  throw new ApiError("error.crypto.wrong_password", 403);
-                }
+                const authKey = await requireAuthKey(password);
                 await transferOwnership(orgId, modal.member.accountId, authKey, localeSignal.value);
                 setModal(null);
               },
@@ -380,16 +376,7 @@ export function MembersPage() {
             <li>{t("console.transfer_you")}</li>
             <li>{t("console.transfer_undo")}</li>
           </ul>
-          <Field label={t("console.confirm_password")}>
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              autoFocus
-              onInput={() => (failure$.value = null)}
-            />
-          </Field>
+          <MasterPasswordField />
         </Dialog>
       )}
     </>

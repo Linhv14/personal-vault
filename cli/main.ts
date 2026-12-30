@@ -20,6 +20,7 @@ import {
 } from "./account/commands.js";
 import { ciLink, ciLinks, ciUnlink } from "./account/ci-link.js";
 import { envCreate } from "./account/env-create.js";
+import { orgDelete, orgList } from "./account/org.js";
 import { projectCreate } from "./account/project-create.js";
 import { projectDelete } from "./account/project-delete.js";
 import { projectList } from "./account/project-list.js";
@@ -54,6 +55,10 @@ On your computer
                       Delete the named secrets from the linked environment
   agent -- <command…> Let an AI agent use secrets it cannot see (7key agent --help)
   mcp                 Serve the same to an AI agent over MCP (7key mcp --help)
+  org list            List your organizations with your role and their id
+  org delete <ref> [--yes]
+                      Delete an organization you own for good, once it has no
+                      teams and no other members; asks for the master password
   team create <name> [--org <ref>]
                       Create a team, with you as its only member
   team list [--org <ref>]
@@ -117,6 +122,7 @@ const POSITIONAL = new Set(["read", "import", "set", "unset"]);
 
 const GROUPS: Record<string, { positional: boolean; commands: Record<string, Command> }> = {
   ci: { positional: false, commands: { link: ciLink, links: ciLinks, unlink: ciUnlink } },
+  org: { positional: true, commands: { list: orgList, delete: orgDelete } },
   team: { positional: true, commands: { create: teamCreate, list: teamList } },
   project: {
     positional: true,

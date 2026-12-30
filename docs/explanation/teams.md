@@ -172,6 +172,7 @@ only hides what a role cannot use.
 | Create and delete teams, add and remove team members                   | yes                  | yes (adding needs a seat in the team, to wrap its key) | no                                                              |
 | Invite                                                                 | admins and members   | members                                                | no                                                              |
 | Remove members                                                         | anyone but the owner | members                                                | themselves (leave)                                              |
+| Delete the organization                                                | yes                  | no                                                     | no                                                              |
 | Change roles, transfer ownership, set email domains                    | yes                  | no                                                     | no                                                              |
 | Activity log, seat usage, pending invitations                          | yes                  | yes                                                    | no                                                              |
 
@@ -221,6 +222,15 @@ An organization has one owner. The owner can hand ownership to any member, who
 becomes owner while the previous owner becomes an admin, in one D1 batch and
 one audit event. The owner cannot leave or be removed without handing it on
 first.
+
+## Deleting an organization
+
+Only the owner can delete an organization, in **Settings** or with
+`7key org delete`, and only once it has no teams and no other members. Anything
+it held was deleted on purpose, team by team, before that. The owner re-enters
+their master password, as for a transfer. The D1 row goes first, and with it the
+settings, single sign-on and pending invitations; the Durable Object with the
+activity log is then erased.
 
 ## Trust in public keys
 

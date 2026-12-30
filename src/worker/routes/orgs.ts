@@ -14,7 +14,7 @@ import {
 import { verifyAuthKey } from "../at-rest.js";
 import { normalizeEmail } from "../email-address.js";
 import { apiError } from "../errors.js";
-import { readJson, respond } from "../http.js";
+import { inBackground, readJson, respond } from "../http.js";
 import { MAX_ORGS_PER_ACCOUNT } from "../orgs/directory.js";
 import { MAX_SECRET_VERSIONS } from "../orgs/project-tables.js";
 import {
@@ -283,6 +283,29 @@ orgs.post(
           siteUrl: new URL(c.req.url).origin,
         }),
       );
+      return c.json({ ok: true });
+    },
+    (member) => member.role === "owner",
+  ),
+);
+
+orgs.post(
+  "/:orgId/delete",
+  asMember(
+    async (c, member, orgId) => {
+      const { authKey } = await readJson(c);
+      if (!isBase64(authKey, 32) || !(await ownerProof(c, member.accountId, authKey))) {
+        return c.json(apiError("auth.invalid_credentials"), 403);
+      }
+      const store = orgStore(c.env, orgId);
+      const deletable = await store.checkDeletable(member);
+      if (!deletable.ok) {
+        return respond(c, deletable);
+      }
+      if (!(await directory(c).deleteWithoutOtherMembers(orgId, member.accountId))) {
+        return c.json(apiError("orgs.not_empty"), 409);
+      }
+      inBackground(c, "org.erase_failed", () => store.erase());
       return c.json({ ok: true });
     },
     (member) => member.role === "owner",

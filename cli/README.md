@@ -165,6 +165,8 @@ key is made on your machine; the server only gets it wrapped. With the
 `SEVENKEY_KEY` secret and the link as the `SEVENKEY_LINK` variable:
 
 ```bash
+7key org list                                           # your organizations, with their ids
+7key org delete acme                                    # for good, once it has no teams or other members
 7key team create "Core"                                 # a team with you as its only member
 7key team list                                          # teams of your organizations
 7key project list                                       # projects, environments, secret counts

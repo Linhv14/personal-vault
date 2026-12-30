@@ -45,6 +45,10 @@ version may change the API or storage format; such releases list the steps in
   `--yes` alone only deletes a project without secrets, `--force` lifts that.
   `7key ci unlink --repo <owner/repo>` stops a repository from reading the
   environment.
+- An organization's owner can delete it, in the console's Settings or with
+  `7key org delete <ref>`, once it has no teams and no other members. Both ask
+  for the master password. `7key org list` lists your organizations with your
+  role and their ids.
 - `7key env create <name>` adds an environment to the linked project, or to
   `--project`; a name the project already has is refused.
 - `7key link` and every other choice in the CLI now use an arrow-key picker
